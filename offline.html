@@ -285,6 +285,15 @@
                 box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
                 touch-action: manipulation;
             }
+            .corkboard-grid.is-scrollable {
+                max-height: 340px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                touch-action: pan-y;
+                overscroll-behavior: contain;
+                padding: 2px;
+            }
             .role-dossier-card.is-pressing {
                 transform: scale(0.95);
                 border-color: #ff5252;
@@ -557,17 +566,23 @@
                 background: #000;
                 flex: none;
             }
-        /* 📱 [البند 8]: تصغير أحجام الواجهة والخطوط على شاشات الهواتف مع الحفاظ على الوضوح */
-        @media (max-width: 480px) {
-            .offline-container { padding: 10px 8px; }
-            .step-card { padding: 14px 10px; border-radius: 16px; }
-            .step-title { font-size: 1.05rem; }
-            .btn-action-gold { font-size: 0.95rem; padding: 11px; }
-            .role-dossier-card { padding: 10px 8px; }
-            .card-player-title { font-size: 0.9rem; }
-            .card-role-title { font-size: 1.15rem; }
-            .card-role-icon { font-size: 1.4rem; width: 34px; height: 34px; }
-            .card-status-chip { font-size: 0.72rem; padding: 3px 8px; }
+        /* 📱 تصغير الواجهة: خطوط أصغر وكارتين في كل صف */
+        @media (max-width: 600px) {
+            html { font-size: 13px; }
+            .offline-container { padding: 8px 6px; }
+            .step-card { padding: 10px 8px; border-radius: 14px; }
+            .step-title { font-size: 0.92rem; }
+            .btn-action-gold { font-size: 0.82rem; padding: 8px; }
+            .corkboard-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+            .role-dossier-card { padding: 4px 3px; min-height: 62px; gap: 1px; border-radius: 7px; }
+            .card-pin-header { font-size: 0.62rem; }
+            .card-player-title { font-size: 0.66rem; }
+            .card-role-title { font-size: 0.7rem; line-height: 1.2; }
+            .card-role-icon { font-size: 0.88rem; width: 20px; height: 20px; }
+            .card-status-chip { font-size: 0.54rem; padding: 1px 4px; }
+            .corkboard-grid.is-scrollable { max-height: 52vh; }
+            .modal-box { padding: 14px 12px; gap: 8px; }
+            .system-directive-text { font-size: 0.8rem; }
         }
         </style>
     </head>
@@ -583,7 +598,7 @@
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px">
-                    <span class="offline-badge">أوفلاين 100%</span>
+
                     <a href="rooms.html" class="btn-back-rooms">‹ الرئيسية</a>
                 </div>
             </header>
@@ -923,7 +938,7 @@
                     <h3 style="margin: 0; color: #ff7070; font-size: 1.15rem;">⚖️ إصدار الحكم النهائي</h3>
                     <button type="button" id="btn-cancel-verdict" style="background: transparent; border: none; color: #cbd5e1; font-size: 1.4rem; cursor: pointer;">&times;</button>
                 </div>
-                <p style="font-size: 0.82rem; color: #cbd5e1; margin: 0;">
+                <p id="verdict-pick-hint" style="font-size: 0.82rem; color: #cbd5e1; margin: 0;">
                     اختر المتهم الذي يدينه القاضي بارتكاب الجناية الكبرى:
                 </p>
                 <div id="verdict-candidates-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 48vh; overflow-y: auto;">
@@ -1012,6 +1027,7 @@
             let currentPinInput = "";
             let answeringTimerInterval = null;
             let pendingAccusedPlayerId = null;
+            let pendingVerdictIsConviction = true;
             let audioNarratorElement = null;
 
             // =================================================================
@@ -1499,6 +1515,7 @@
 
                 // إظهار زر محامي الادعاء فقط إذا كان عدد اللاعبين 5 أو أكثر
                 const totalCount = Object.keys(gameState.assignments).length;
+                grid.classList.toggle("is-scrollable", totalCount > 4);
                 const prosecutionBtn = document.getElementById("btn-lawyer-prosecution-mode");
                 if (totalCount >= 5) {
                     prosecutionBtn.style.display = "inline-flex";
@@ -2267,22 +2284,51 @@
                 const listEl = document.getElementById("verdict-candidates-list");
                 listEl.innerHTML = "";
 
-                // استثناء القاضي من قائمة المتهمين
-                const suspects = Object.values(gameState.assignments).filter((a) => a.role_type !== "judge");
+                // نفس قواعد اللعبة الأونلاين: القاضي ومحامو المحكمة (دفاع/ادعاء) لا يُدانون أبداً
+                const allPlayers = Object.values(gameState.assignments);
+                const isThreePlayers = allPlayers.length === 3;
+                const suspects = allPlayers.filter(
+                    (a) => a.role_type !== "judge" && a.role_type !== "lawyer"
+                );
+                const hintEl = document.getElementById("verdict-pick-hint");
+                if (hintEl) {
+                    hintEl.textContent = isThreePlayers
+                        ? "في جلسة 3 لاعبين يقرر القاضي إدانة المتهم أو تبرئته:"
+                        : "اختر المتهم الذي يدينه القاضي بارتكاب الجناية الكبرى (القاضي ومحامو المحكمة لا يُدانون):";
+                }
 
-                suspects.forEach((s) => {
+                const mkBtn = (label, color, handler) => {
                     const btn = document.createElement("button");
                     btn.type = "button";
-                    btn.style.cssText = "padding: 12px; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.15); border-radius: 10px; color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; text-align: right; display: flex; justify-content: space-between; align-items: center;";
-                    btn.innerHTML = `
-                        <span>${escapeHtml(s.playerName)} (${escapeHtml(s.role_name)})</span>
-                        <span style="color:#ff5252; font-size:0.75rem;">اتهام بالجناية ⚖️</span>
-                    `;
+                    btn.style.cssText = "padding: 12px; background: rgba(255,255,255,0.05); border: 1.5px solid " + color + "; border-radius: 10px; color: " + color + "; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; text-align: right; flex: 1;";
+                    btn.innerHTML = label;
                     btn.addEventListener("click", () => {
                         document.getElementById("modal-verdict-pick").style.display = "none";
-                        confirmVerdictAction(s.playerId);
+                        handler();
                     });
-                    listEl.appendChild(btn);
+                    return btn;
+                };
+
+                suspects.forEach((s) => {
+                    const name = `${escapeHtml(s.playerName)} (${escapeHtml(s.role_name)})`;
+                    if (isThreePlayers) {
+                        const wrap = document.createElement("div");
+                        wrap.style.cssText = "display: flex; flex-direction: column; gap: 8px;";
+                        const title = document.createElement("div");
+                        title.style.cssText = "color: #fff; font-weight: 700; font-size: 0.9rem;";
+                        title.innerHTML = name;
+                        const row = document.createElement("div");
+                        row.style.cssText = "display: flex; gap: 8px;";
+                        row.appendChild(mkBtn("إدانة 🔨", "#ff5252", () => confirmVerdictAction(s.playerId, true)));
+                        row.appendChild(mkBtn("براءة 🚪", "#52ff7d", () => confirmVerdictAction(s.playerId, false)));
+                        wrap.appendChild(title);
+                        wrap.appendChild(row);
+                        listEl.appendChild(wrap);
+                    } else {
+                        listEl.appendChild(
+                            mkBtn(`<span>${name}</span> <span style="color:#ff5252; font-size:0.75rem;">اتهام بالجناية ⚖️</span>`, "rgba(255,255,255,0.3)", () => confirmVerdictAction(s.playerId, true))
+                        );
+                    }
                 });
 
                 document.getElementById("modal-verdict-pick").style.display = "flex";
@@ -2292,10 +2338,11 @@
                 document.getElementById("modal-verdict-pick").style.display = "none";
             });
 
-            function confirmVerdictAction(accusedPlayerId) {
+            function confirmVerdictAction(accusedPlayerId, isConviction = true) {
                 pendingAccusedPlayerId = accusedPlayerId;
+                pendingVerdictIsConviction = isConviction;
                 const accused = gameState.assignments[accusedPlayerId];
-                document.getElementById("confirm-verdict-text").textContent = `هل أنت متأكد من اتهام (${accused ? accused.playerName : "اللاعب"}) [${accused ? accused.role_name : ""}] بالجناية؟ هذا الإجراء نهائي ولا يمكن التراجع عنه.`;
+                document.getElementById("confirm-verdict-text").textContent = `${pendingVerdictIsConviction ? "هل أنت متأكد من اتهام" : "هل أنت متأكد من تبرئة"} (${accused ? accused.playerName : "اللاعب"}) [${accused ? accused.role_name : ""}]${pendingVerdictIsConviction ? " بالجناية" : ""}؟ هذا الإجراء نهائي ولا يمكن التراجع عنه.`;
                 document.getElementById("modal-confirm-verdict-action").style.display = "flex";
             }
 
@@ -2307,13 +2354,13 @@
             document.getElementById("btn-verdict-commit").addEventListener("click", () => {
                 document.getElementById("modal-confirm-verdict-action").style.display = "none";
                 if (pendingAccusedPlayerId) {
-                    processFinalVerdict(pendingAccusedPlayerId);
+                    processFinalVerdict(pendingAccusedPlayerId, pendingVerdictIsConviction);
                     pendingAccusedPlayerId = null;
                 }
             });
 
-            function processFinalVerdict(accusedPlayerId) {
-                const outcome = evaluateVerdict(accusedPlayerId, gameState.assignments, selectedCase);
+            function processFinalVerdict(accusedPlayerId, isConviction = true) {
+                const outcome = evaluateVerdict(accusedPlayerId, gameState.assignments, selectedCase, isConviction);
                 if (!outcome) return;
 
                 // تحديث حالة الجلسة واكتمالها
@@ -2325,17 +2372,28 @@
                 document.getElementById("step-results").style.display = "flex";
 
                 const banner = document.getElementById("verdict-banner");
+                const accName = outcome.accusedPlayer?.playerName;
+                const gName = outcome.realGuiltyPlayer ? `${outcome.realGuiltyPlayer.playerName} - ${outcome.realGuiltyPlayer.role_name}` : "";
+                let bannerText;
+                if (outcome.isConviction && outcome.isCorrect) {
+                    bannerText = `🎉 أصاب القاضي! تم القبض على الجاني الحقيقي (${gName}) وتطبيق العدالة!`;
+                } else if (outcome.isConviction) {
+                    bannerText = `⚠️ حكم خاطئ! أُدين بريء (${accName})${gName ? `، ونجح الجاني الحقيقي (${gName}) في التضليل والإفلات!` : "."}`;
+                } else if (outcome.isCorrect) {
+                    bannerText = `🎉 أصاب القاضي! تمت تبرئة (${accName}) وهو بريء فعلاً من الجناية الكبرى.`;
+                } else {
+                    bannerText = `⚠️ تبرئة خاطئة! أُفلت الجاني الحقيقي (${accName}) من العقاب.`;
+                }
                 if (outcome.isCorrect) {
                     banner.style.background = "rgba(74, 222, 128, 0.2)";
                     banner.style.border = "2px solid #4ade80";
                     banner.style.color = "#4ade80";
-                    banner.innerHTML = `🎉 أصاب القاضي! تم القبض على الجاني الحقيقي (${outcome.realGuiltyPlayer?.playerName} - ${outcome.realGuiltyPlayer?.role_name}) وتطبيق العدالة!`;
                 } else {
                     banner.style.background = "rgba(255, 82, 82, 0.2)";
                     banner.style.border = "2px solid #ff5252";
                     banner.style.color = "#ff7070";
-                    banner.innerHTML = `⚠️ حكم خاطئ! أُدين بريء (${outcome.accusedPlayer?.playerName})، ونجح الجاني الحقيقي (${outcome.realGuiltyPlayer?.playerName} - ${outcome.realGuiltyPlayer?.role_name}) في التضليل والإفلات!`;
                 }
+                banner.textContent = bannerText;
 
                 // سرد قصة واعترافات الجاني وخاتمة القضية
                 document.getElementById("verdict-culprit-story-text").textContent = outcome.guiltyStory;
@@ -2353,7 +2411,7 @@
                             <strong style="color: ${p.is_guilty ? "#ff5252" : "var(--gold-glow)"}; font-size: 0.95rem;">
                                 ${escapeHtml(p.playerName)}: ${escapeHtml(p.role_name)} ${p.is_guilty ? "(🔴 الجاني الفعلي)" : ""}
                             </strong>
-                            <span style="font-weight: 800; color: #4ade80; font-size: 0.9rem;">+${score} نقطة</span>
+                            <span style="font-weight: 800; color: ${score < 0 ? "#ff7070" : "#4ade80"}; font-size: 0.9rem;" dir="ltr">${score > 0 ? "+" : ""}${score} نقطة</span>
                         </div>
                         <div style="font-size: 0.78rem; color: #cbd5e1;"><strong>المصلحة/الجريمة الخفية:</strong> ${escapeHtml(p.secret_interest || "لا توجد")}</div>
                     `;
