@@ -395,6 +395,18 @@
                 box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
                 color: #fff !important;
             }
+        /* 📱 [البند 8]: تصغير أحجام واجهة اللعبة على شاشات الهواتف مع الحفاظ على الوضوح */
+        @media (max-width: 480px) {
+            .gc-header { padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px; }
+            .gc-header-title { font-size: 1.15rem; padding-bottom: 10px; }
+            .gc-score-badge { padding: 3px 8px; }
+            .gc-main { padding: 14px 10px 24px; }
+            .gc-subtitle { font-size: 1.05rem; }
+            .modal-alert-box { padding: 20px 14px; }
+            #modal-alert-title { font-size: 1.15rem; }
+            #modal-alert-message { font-size: 1.1rem; }
+            .host-confirm-box { padding: 20px 14px 16px; }
+        }
         </style>
     </head>
     <body class="gc-body">
@@ -811,3 +823,4 @@
         <script type="module" src="js/app.js"></script>
     </body>
 </html>
+

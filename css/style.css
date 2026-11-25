@@ -3103,3 +3103,24 @@ html[dir="ltr"] .ticker-marquee {
     animation-direction: reverse;
 }
 
+/* 📱 [البند 8]: تصغير أحجام لوحة القاضي وعناصر الواجهة المشتركة على شاشات الهواتف مع الحفاظ على الوضوح */
+@media (max-width: 480px) {
+    .judge-panel-container {
+        width: 94%;
+        bottom: 70px;
+        padding: 8px 10px;
+        gap: 6px;
+    }
+    .btn-judge-action {
+        font-size: 0.78rem;
+        padding: 8px 0;
+        max-width: 110px;
+    }
+    .judge-counter-display {
+        font-size: 0.68rem;
+        min-width: 64px;
+    }
+    .judge-counter-display strong {
+        font-size: 1.05rem;
+    }
+}

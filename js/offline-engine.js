@@ -5,6 +5,15 @@
 
 import { resolvePerformanceHelp, classifyRole, escapeHtml } from "./improv.js";
 
+// Fisher-Yates: fair shuffle (replaces sort(() => Math.random() - 0.5), which is biased)
+function shuffleInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
 export const PERMANENT_PLAYERS_STORAGE_KEY = "court_offline_permanent_players";
 export const OFFLINE_SESSION_STORAGE_KEY = "court_offline_game_state";
 
@@ -70,7 +79,7 @@ export function generateUniquePin(existingPins = []) {
         }
     }
     // احتياط في الحالات النادرة
-    return String(Math.floor(Date.now() % 9000 + 1000));
+    return String(Math.floor((Date.now() % 9000) + 1000));
 }
 
 /**
@@ -211,7 +220,7 @@ export function distributeRoles(activeCase, playersList) {
         throw new Error("الحد الأدنى لبدء المحاكمة هو 3 لاعبين.");
     }
 
-    const shuffledPlayers = [...playersList].sort(() => Math.random() - 0.5);
+    const shuffledPlayers = shuffleInPlace([...playersList]);
     let finalRoles = [];
     let defenseClientUID = null;
 
@@ -360,19 +369,24 @@ export function distributeRoles(activeCase, playersList) {
             link_type: card.link_type || null,
             link_hint: card.link_hint || null
         }));
-        suspects.sort(() => Math.random() - 0.5);
+        shuffleInPlace(suspects);
 
         // إذا كان 5 لاعبين أو أكثر: إضافة محامي الادعاء بالحق المدني
+        // 🌟 [البند 7]: محامي الادعاء عضو محكمة بريء — لا يُسحب كارت مشتبه به ولا يُنسب إليه سرّه؛ نصوصه محايدة من قواعد اللعبة
         if (totalPlayers >= 5) {
-            const assistantCard = suspects.pop();
             finalRoles.push({
                 role_name: "محامي الادعاء بالحق المدني",
-                public_story: "أنا هنا لتمثيل الضحية والمطالبة بالقصاص العادل وإدانة الجاني الحقيقي بكل قوة أمام المحكمة.",
-                secret_interest: assistantCard?.secret_interest || "كشف الثغرات المصلحية وإدانة الجاني.",
+                public_story:
+                    "أنا هنا لتمثيل الضحية والمطالبة بالقصاص العادل وإدانة الجاني الحقيقي بكل قوة أمام المحكمة.",
+                secret_interest: "كشف الثغرات المصلحية وإدانة الجاني.",
                 is_guilty: false,
                 role_type: "lawyer",
+                radar_choices: [],
+                radar_correct_choice: null,
+                claims: [],
                 character_context: {
-                    what_you_know: "أنت محامي الادعاء، مهمتك توجيه الأسئلة وإبراز الأدلة الجنائية لإدانة القاتل الحقيقي.",
+                    what_you_know:
+                        "أنت محامي الادعاء، مهمتك توجيه الأسئلة وإبراز الأدلة الجنائية لإدانة القاتل الحقيقي.",
                     what_you_hide: "لا تخفي سراً شخصياً؛ مصلحتك هي كشف الجاني وإسقاط محاولات التضليل.",
                     acting_goal: "حاصر المشتبه بهم بالأسئلة والأدلة وأثبت تهمة القتل."
                 }
@@ -385,8 +399,16 @@ export function distributeRoles(activeCase, playersList) {
         }
     }
 
-    // خلط الأدوار عشوائياً
-    finalRoles.sort(() => Math.random() - 0.5);
+    // 🌟 [البند 7]: لا اختراع لمشتبهين أو أسرار — إن لم تكفِ أدوار القضية لعدد اللاعبين يُمنع البدء برسالة واضحة
+    const maxSupported = (totalPlayers >= 5 ? 4 : 3) + (activeCase.suspects_pool || []).length;
+    if (finalRoles.length < shuffledPlayers.length) {
+        throw new Error(
+            `عدد اللاعبين أكبر من أدوار هذه القضية (الحد الأقصى ${maxSupported} لاعبين). قلّل عدد اللاعبين أو اختر قضية أخرى.`
+        );
+    }
+
+    // خلط المقاعد النهائي لجميع الأدوار لعدم كشف موضع كرسي أي دور قبل التوزيع
+    shuffleInPlace(finalRoles);
 
     // ربط الأدوار باللاعبين
     const assignments = {};
@@ -409,13 +431,19 @@ export function distributeRoles(activeCase, playersList) {
         };
     });
 
-    // تعيين موكل محامي الدفاع الثابت (defense_client_uid)
-    const allSuspects = Object.values(assignments).filter(
-        (a) => a.role_type === "suspect" || a.role_type === "innocent_impostor"
-    );
-    if (allSuspects.length > 0) {
-        const randomClient = allSuspects[Math.floor(Math.random() * allSuspects.length)];
-        defenseClientUID = randomClient.playerId;
+    // 🌟 [البند 3]: موكّل محامي الدفاع ثابت ومحدد من بيانات الجولة — هو المتهم الذي يقف أمام المحكمة
+    // (الجاني الحقيقي)، وفي وضعية الـ 3 لاعبين التي لا يوجد فيها جاني يكون المتهم الوحيد الموجود.
+    // لا اختيار عشوائي من بين اللاعبين.
+    const guiltyAssignment = Object.values(assignments).find((a) => a.is_guilty === true);
+    if (guiltyAssignment) {
+        defenseClientUID = guiltyAssignment.playerId;
+    } else {
+        const suspectAssignments = Object.values(assignments).filter(
+            (a) => a.role_type === "suspect" || a.role_type === "innocent_impostor"
+        );
+        if (suspectAssignments.length === 1) {
+            defenseClientUID = suspectAssignments[0].playerId;
+        }
     }
 
     return {
@@ -466,40 +494,79 @@ export function evaluateVerdict(accusedPlayerId, assignments, activeCase) {
 
     const isCorrect = accused.is_guilty === true;
 
-    // العثور على الجاني الفعلي
+    // العثور على الجاني الفعلي ومحامي الدفاع والقاضي
     let realGuilty = null;
+    let defenseLawyer = null;
+    let judgePlayer = null;
     Object.values(assignments).forEach((p) => {
         if (p.is_guilty === true) realGuilty = p;
+        if (p.role_type === "lawyer" && String(p.role_name || "").includes("دفاع")) defenseLawyer = p;
+        if (p.role_type === "judge") judgePlayer = p;
     });
 
-    // احتساب النقاط التنافسية
-    const scores = {};
-    Object.values(assignments).forEach((player) => {
-        let pts = 0;
-        if (player.role_type === "judge") {
-            pts = isCorrect ? 25 : 0;
-        } else if (player.role_type === "lawyer") {
-            const isDefense = String(player.role_name || "").includes("دفاع");
-            if (isDefense) {
-                // الدفاع يكسب نقاطاً أعلى إذا ثبتت براءة موكله أو شكك في الاتهام
-                pts = isCorrect ? 8 : 18;
-            } else {
-                // الادعاء
-                pts = isCorrect ? 20 : 5;
-            }
-        } else if (player.is_guilty) {
-            pts = isCorrect ? 0 : 30; // الجاني يكسب الجائزة الكبرى إن خدع المحكمة
-        } else {
-            // مشتبه به بريء
-            pts = player.playerId === accusedPlayerId ? 5 : 15;
-        }
+    // 🌟 [البند 6]: تطبيق قواعد النقاط المكتوبة في ميثاق النقاط (game.html) بحذافيرها
+    // المشتبه به صاحب الشبهة الجانبية = من له radar_correct_choice في بيانات القضية (cases.json)
+    const accusedHasSideSuspicion =
+        accused.role_type === "suspect" && !accused.is_guilty && !!accused.radar_correct_choice;
 
-        scores[player.playerId] = {
-            name: player.playerName,
-            role_name: player.role_name,
-            points: pts,
-            is_guilty: player.is_guilty
-        };
+    const scores = {};
+    const addPoints = (playerId, player, points) => {
+        if (!player) return;
+        if (!scores[playerId]) {
+            scores[playerId] = {
+                name: player.playerName,
+                role_name: player.role_name,
+                points: 0,
+                is_guilty: player.is_guilty === true
+            };
+        }
+        scores[playerId].points += points;
+    };
+
+    if (isCorrect) {
+        // إدانة الجاني الحقيقي: القاضي +10 | الجاني -10 | محامي الدفاع -5
+        addPoints(judgePlayer?.playerId, judgePlayer, 10);
+        addPoints(accusedPlayerId, accused, -10);
+        addPoints(defenseLawyer?.playerId, defenseLawyer, -5);
+    } else if (accusedHasSideSuspicion) {
+        // إدانة مشتبه به صاحب شبهة جانبية (دون كشف بالرادار): القاضي -10 | المشتبه به +10 | الدفاع -5 | الجاني المستخبي +10
+        addPoints(judgePlayer?.playerId, judgePlayer, -10);
+        addPoints(accusedPlayerId, accused, 10);
+        addPoints(defenseLawyer?.playerId, defenseLawyer, -5);
+        addPoints(realGuilty?.playerId, realGuilty, 10);
+    } else {
+        // إدانة لاعب بريء تماماً: القاضي -10 | البريء +10 | الدفاع -15 | الجاني المستخبي +10 (مكافأة تضليل)
+        addPoints(judgePlayer?.playerId, judgePlayer, -10);
+        addPoints(accusedPlayerId, accused, 10);
+        addPoints(defenseLawyer?.playerId, defenseLawyer, -15);
+        addPoints(realGuilty?.playerId, realGuilty, 10);
+    }
+
+    // 🎁 مكافأة الحضور المخفي الحذر: +5 تلقائياً لكل مشتبه به لم يُدان في الجلسة
+    Object.values(assignments).forEach((p) => {
+        if (p.role_type === "suspect" && p.playerId !== accusedPlayerId) {
+            addPoints(p.playerId, p, 5);
+        }
+    });
+
+    // محامي الادعاء (في جلسات 5 لاعبين فأكثر): نفس نقاط القاضي في الحكم
+    const prosecutorPlayer = Object.values(assignments).find(
+        (p) => p.role_type === "lawyer" && !String(p.role_name || "").includes("دفاع")
+    );
+    if (prosecutorPlayer && judgePlayer && scores[judgePlayer.playerId]) {
+        addPoints(prosecutorPlayer.playerId, prosecutorPlayer, scores[judgePlayer.playerId].points);
+    }
+
+    // ضمان ظهور كل اللاعبين في جدول النتائج حتى بصفر نقاط
+    Object.values(assignments).forEach((p) => {
+        if (!scores[p.playerId]) {
+            scores[p.playerId] = {
+                name: p.playerName,
+                role_name: p.role_name,
+                points: 0,
+                is_guilty: p.is_guilty === true
+            };
+        }
     });
 
     // استخراج قصة الجاني الحقيقي وخاتمة القضية

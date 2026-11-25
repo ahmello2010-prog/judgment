@@ -557,6 +557,18 @@
                 background: #000;
                 flex: none;
             }
+        /* 📱 [البند 8]: تصغير أحجام الواجهة والخطوط على شاشات الهواتف مع الحفاظ على الوضوح */
+        @media (max-width: 480px) {
+            .offline-container { padding: 10px 8px; }
+            .step-card { padding: 14px 10px; border-radius: 16px; }
+            .step-title { font-size: 1.05rem; }
+            .btn-action-gold { font-size: 0.95rem; padding: 11px; }
+            .role-dossier-card { padding: 10px 8px; }
+            .card-player-title { font-size: 0.9rem; }
+            .card-role-title { font-size: 1.15rem; }
+            .card-role-icon { font-size: 1.4rem; width: 34px; height: 34px; }
+            .card-status-chip { font-size: 0.72rem; padding: 3px 8px; }
+        }
         </style>
     </head>
     <body class="offline-body">
@@ -616,9 +628,12 @@
                     <button type="button" id="btn-open-case-modal" class="btn-action-gold" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1.5px solid var(--gold-glow); color: var(--gold-glow);">
                         📂 اختار القضايا (<span id="chosen-case-label">لم يتم الاختيار</span>)
                     </button>
-                    <button type="button" id="btn-start-offline-game" class="btn-action-gold">
+                    <button type="button" id="btn-start-offline-game" class="btn-action-gold" disabled>
                         ⚖️ توزيع الأدوار وبدء الجلسة
                     </button>
+                    <div id="offline-start-case-hint" style="display: block; color: #94a3b8; font-size: 0.8rem; font-weight: 700; text-align: center;">
+                        🎭 يجب اختيار القضية أولاً ليتمكن القاضي من توزيع الأدوار وبدء الجلسة
+                    </div>
                 </div>
             </div>
 
@@ -931,6 +946,15 @@
         </div>
 
         <!-- 11. نافذة تأكيد حذف الجلسة -->
+        <!-- 🌟 [البند 5]: نافذة التنبيه الموحدة المتناسقة مع تصميم اللعبة (بديل alert المتصفح) -->
+        <div id="modal-offline-alert" class="modal-overlay" style="display: none;">
+            <div style="background: var(--card-bg); border: 2px solid var(--gold-glow); border-radius: 16px; padding: 18px 16px; width: 88%; max-width: 380px; box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 12px;">
+                <h3 id="offline-alert-title" style="margin: 0; color: var(--gold-glow); font-size: 1.05rem; text-align: center;">تنبيه قضائي</h3>
+                <p id="offline-alert-message" style="margin: 0; color: #f1f5f9; font-size: 0.9rem; line-height: 1.6; text-align: center; white-space: pre-line;"></p>
+                <button type="button" id="btn-offline-alert-ok" class="btn-action-gold" style="padding: 10px;">حسناً</button>
+            </div>
+        </div>
+
         <div id="modal-delete-session-confirm" class="modal-overlay" style="display: none;">
             <div class="modal-box" style="max-width: 380px; text-align: center;">
                 <div style="font-size: 2rem; margin-bottom: 4px;">🗑️</div>
@@ -989,6 +1013,22 @@
             let answeringTimerInterval = null;
             let pendingAccusedPlayerId = null;
             let audioNarratorElement = null;
+
+            // =================================================================
+            // 🌟 [البند 5]: نافذة التنبيه الموحدة بدل alert المتصفح
+            // =================================================================
+            function showOfflineAlert(message) {
+                const modal = document.getElementById("modal-offline-alert");
+                if (!modal) {
+                    alert(message);
+                    return;
+                }
+                document.getElementById("offline-alert-message").textContent = message;
+                modal.style.display = "flex";
+            }
+            document.getElementById("btn-offline-alert-ok").addEventListener("click", () => {
+                document.getElementById("modal-offline-alert").style.display = "none";
+            });
 
             // =================================================================
             // 1. الإقلاع والتهيئة واستعادة الجلسة
@@ -1059,7 +1099,7 @@
             document.getElementById("btn-resume-session").addEventListener("click", () => {
                 const saved = loadOfflineSession();
                 if (!saved || !saved.caseId || !saved.assignments) {
-                    alert("تعذر استعادة الجلسة المحفوظة، يرجى بدء جولة جديدة.");
+                    showOfflineAlert("تعذر استعادة الجلسة المحفوظة، يرجى بدء جولة جديدة.");
                     clearOfflineSession();
                     document.getElementById("resume-session-container").style.display = "none";
                     return;
@@ -1067,7 +1107,7 @@
 
                 selectedCase = allCases.find((x) => String(x.id) === String(saved.caseId)) || null;
                 if (!selectedCase) {
-                    alert("القضية المحفوظة غير متاحة حالياً.");
+                    showOfflineAlert("القضية المحفوظة غير متاحة حالياً.");
                     return;
                 }
 
@@ -1251,14 +1291,20 @@
                 });
 
                 const startBtn = document.getElementById("btn-start-offline-game");
+                const hint = document.getElementById("offline-start-case-hint");
                 const validation = validatePinsUnique(currentPlayers);
                 if (!validation.valid || hasDuplicate) {
+                    startBtn.disabled = true;
+                    startBtn.style.opacity = "0.5";
+                } else if (!selectedCase) {
+                    // 🌟 [البند 1]: زر البدء/توزيع الأدوار لا يتفعل إلا بعد اختيار قضية
                     startBtn.disabled = true;
                     startBtn.style.opacity = "0.5";
                 } else {
                     startBtn.disabled = false;
                     startBtn.style.opacity = "1";
                 }
+                if (hint) hint.style.display = selectedCase ? "none" : "block";
             }
 
             // =================================================================
@@ -1277,19 +1323,35 @@
                 const container = document.getElementById("cases-scroll-container");
                 container.innerHTML = "";
 
+                // 🌟 [البند 4]: القضية التي تتطلب عدداً أكبر من اللاعبين المسجلين تظهر معطلة
+                const playersNow = currentPlayersCount;
+
                 allCases.forEach((c) => {
                     const card = document.createElement("div");
                     card.className = "case-item-card" + (selectedCase && selectedCase.id === c.id ? " is-selected" : "");
+                    const requiredPlayers = Math.max(3, Number(c.required_players || 3));
+                    const isTooShort = requiredPlayers > playersNow;
+                    if (isTooShort) {
+                        card.style.opacity = "0.45";
+                        card.style.filter = "grayscale(0.6)";
+                    }
                     card.innerHTML = `
                         <img src="${c.image || 'img/jud1.png'}" class="case-thumb" alt="${c.title}" onerror="this.src='img/jud1.png'"/>
                         <div style="flex:1; min-width:0;">
                             <h4 style="margin:0 0 4px 0; color:#fff; font-size:0.95rem;">${c.id}. ${c.title}</h4>
                             <div style="font-size:0.76rem; color:#cbd5e1; line-height:1.4;">
                                 اللاعبين: ${c.required_players || 3}+ | ${c.description ? c.description.slice(0, 75) + '...' : ''}
+                                ${isTooShort ? `<div style="color:#fca5a5; font-weight:800; margin-top:4px;">⛔ تتطلب ${requiredPlayers} لاعبين على الأقل (لديكم ${playersNow})</div>` : ""}
                             </div>
                         </div>
                     `;
                     card.addEventListener("click", () => {
+                        if (isTooShort) {
+                            // 🌟 [البند 4]: لا نسمح باختيار قضية تتطلب عدداً أكبر من المسجلين
+                            showOfflineAlert(`⛔ هذه القضية تتطلب ${requiredPlayers} لاعبين على الأقل، بينما المسجلون ${playersNow} فقط.
+أضف لاعبين جدداً أو اختر قضية أخرى.`);
+                            return;
+                        }
                         container.querySelectorAll(".case-item-card").forEach((el) => el.classList.remove("is-selected"));
                         card.classList.add("is-selected");
                         selectedCase = c;
@@ -1308,13 +1370,17 @@
                 document.getElementById("chosen-case-label").textContent = `${selectedCase.id}. ${selectedCase.title}`;
                 document.getElementById("modal-choose-case").style.display = "none";
 
-                // ضبط الحد الأدنى إن كانت القضية تتطلب أكثر
+                // 🌟 [البند 4]: لا نسمح بتفعيل قضية تتطلب عدداً أكبر من اللاعبين المسجلين
                 const minReq = Math.max(3, selectedCase.required_players || 3);
                 if (currentPlayersCount < minReq) {
-                    currentPlayersCount = minReq;
-                    document.getElementById("players-count-display").textContent = currentPlayersCount;
-                    adjustPlayersListCount();
+                    showOfflineAlert(`⛔ هذه القضية تتطلب ${minReq} لاعبين على الأقل، بينما المسجلون ${currentPlayersCount} فقط.
+أضف لاعبين جدداً أو اختر قضية أخرى.`);
+                    selectedCase = null;
+                    document.getElementById("chosen-case-label").textContent = "لم يتم الاختيار";
+                    checkPinDuplicates();
+                    return;
                 }
+                checkPinDuplicates();
             });
 
             // =================================================================
@@ -1324,24 +1390,28 @@
                 syncInputsToCurrentPlayers();
                 const validation = validatePinsUnique(currentPlayers);
                 if (!validation.valid) {
-                    alert(validation.error);
+                    showOfflineAlert(validation.error);
                     return;
                 }
 
                 if (!selectedCase) {
-                    if (allCases.length > 0) {
-                        selectedCase = allCases[0];
-                    } else {
-                        alert("يرجى اختيار قضية أولاً.");
-                        return;
-                    }
+                    // 🌟 [البند 1]: لا بدء ولا توزيع أدوار قبل اختيار قضية
+                    showOfflineAlert("🎭 يجب اختيار القضية أولاً قبل توزيع الأدوار وبدء الجلسة.");
+                    return;
                 }
 
                 // حفظ اللاعبين الدائمين
                 savePermanentPlayers(currentPlayers);
 
                 // توزيع الأدوار
-                const distribution = distributeRoles(selectedCase, currentPlayers);
+                let distribution;
+                try {
+                    distribution = distributeRoles(selectedCase, currentPlayers);
+                } catch (error) {
+                    // 🌟 [البند 4]: رسالة واضحة عند تعذر توزيع الأدوار لنقص العدد
+                    showOfflineAlert(error.message || "تعذر توزيع الأدوار.");
+                    return;
+                }
 
                 // تهيئة كائن الجلسة
                 gameState = {
@@ -1550,13 +1620,13 @@
             // 2. الضغط المطوّل: اختيار اللاعب المستهدف للاستجواب
             function handleCardLongPress(playerId) {
                 if (!gameState.storyRead) {
-                    alert("اللعبة لن تبدأ حتى تقرأ قصة القضية أولاً!");
+                    showOfflineAlert("اللعبة لن تبدأ حتى تقرأ قصة القضية أولاً!");
                     return;
                 }
 
                 // التحقق من حالة الجلسة
                 if (gameState.stage === "handover_to_target" || gameState.stage === "target_answering") {
-                    alert("هناك استجواب جارٍ لم ينتهِ بعد، أعد الهاتف للقاضي أولاً.");
+                    showOfflineAlert("هناك استجواب جارٍ لم ينتهِ بعد، أعد الهاتف للقاضي أولاً.");
                     return;
                 }
 
@@ -1565,7 +1635,7 @@
 
                 // لا يجوز استهداف القاضي
                 if (targetCard.role_type === "judge") {
-                    alert("لا يمكن استجواب القاضي المحقق!");
+                    showOfflineAlert("لا يمكن استجواب القاضي المحقق!");
                     return;
                 }
 
@@ -2097,6 +2167,12 @@
                 const timerEl = document.getElementById("answering-countdown-timer");
                 timerEl.textContent = timeLeft;
 
+                // 🌟 [البند 2]: زر إنهاء الإجابة لا يتفعل إلا بعد انتهاء الوقت
+                const finishBtn = document.getElementById("btn-target-finish-answer");
+                finishBtn.disabled = true;
+                finishBtn.style.opacity = "0.5";
+                finishBtn.style.cursor = "not-allowed";
+
                 if (answeringTimerInterval) clearInterval(answeringTimerInterval);
                 answeringTimerInterval = setInterval(() => {
                     timeLeft--;
@@ -2104,8 +2180,10 @@
                         clearInterval(answeringTimerInterval);
                         answeringTimerInterval = null;
                         timerEl.textContent = "انتهى الوقت";
-                        // التوجيه لإعادة الهاتف للقاضي
-                        finishTargetAnswer();
+                        // 🌟 [البند 2]: لا يُغلق صندوق الإجابة تلقائياً عند انتهاء الوقت — الزر يتفعل فقط
+                        finishBtn.disabled = false;
+                        finishBtn.style.opacity = "1";
+                        finishBtn.style.cursor = "pointer";
                     } else {
                         timerEl.textContent = timeLeft;
                     }
@@ -2146,7 +2224,7 @@
                     (a) => a.role_type === "lawyer" && String(a.role_name || "").includes("دفاع")
                 );
                 if (!defenseAssignment) {
-                    alert("لا يوجد دور محامي دفاع مسجل في هذه الجلسة.");
+                    showOfflineAlert("لا يوجد دور محامي دفاع مسجل في هذه الجلسة.");
                     return;
                 }
                 openPinModalForAction("defense_lawyer", defenseAssignment.playerId);
@@ -2157,7 +2235,7 @@
                     (a) => a.role_type === "lawyer" && !String(a.role_name || "").includes("دفاع")
                 );
                 if (!prosecutionAssignment) {
-                    alert("لا يوجد دور محامي ادعاء مسجل في هذه الجلسة.");
+                    showOfflineAlert("لا يوجد دور محامي ادعاء مسجل في هذه الجلسة.");
                     return;
                 }
                 openPinModalForAction("prosecution_lawyer", prosecutionAssignment.playerId);
@@ -2176,7 +2254,7 @@
                 saveOfflineSession(gameState);
 
                 const title = lawyerType === "defense_lawyer" ? "محامي الدفاع" : "محامي الادعاء";
-                alert(`أنت الآن (${title}). يحق لك أن تعرض أسئلتك وأدلتك وتوجهها لمن في الجلسة.`);
+                showOfflineAlert(`أنت الآن (${title}). يحق لك أن تعرض أسئلتك وأدلتك وتوجهها لمن في الجلسة.`);
 
                 renderCorkboardCards();
                 updateSystemDirectiveUI();
@@ -2295,3 +2373,4 @@
         </script>
     </body>
 </html>
+

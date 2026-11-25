@@ -40,6 +40,15 @@ import {
     accuseButtonState
 } from "./scoring.js";
 
+// Fisher-Yates: fair shuffle (replaces sort(() => Math.random() - 0.5), which is biased)
+function shuffleInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
 const navigateTo = (url) => {
     if (typeof window !== "undefined" && window.cinematicNavigate) {
         window.cinematicNavigate(url);
@@ -425,7 +434,7 @@ if (currentRoomCode && document.getElementById("room-code-number")) {
                     kickModal.style.setProperty("display", "flex", "important");
                 } else {
                     // كخيار أمان احتياطي لو المودال غير مبني بالـ HTML
-                    alert("لقد تم طردك من الغرفة بواسطة منشئ المحاكاة!");
+                    showCourtAlert("لقد تم طردك من الغرفة بواسطة منشئ المحاكاة!");
                 }
 
                 // مهلة زمنية دقيقة مدتها ثانيتين ليقرأ رسالة الطرد الفخمة، ثم قذفه للخارج
@@ -568,16 +577,29 @@ function activateCasesClickEngine() {
                             const activeCase = allCases.find((c) => c.id == caseId); // تعديل أمان لضمان قراءة النص والرقم
                             if (!activeCase) return;
 
-                            playersList.sort(() => Math.random() - 0.5);
+                            shuffleInPlace(playersList);
                             let assignments = {};
 
-                            const isSerialKillerCase = activeCase.title.includes("قاتل متسلسل") || caseId === "1";
-                            if (isSerialKillerCase && totalPlayersInRoom < 6) {
+                            // 🌟 [البند 4]: لا تفعيل لأي قضية إلا باكتمال عدد اللاعبين المطلوب لها في بيانات cases.json
+                            const requiredPlayersForCase = Math.max(3, Number(activeCase.required_players) || 3);
+                            if (totalPlayersInRoom < requiredPlayersForCase) {
                                 const customAlertModal = document.getElementById("custom-alert-modal");
                                 const modalAlertMessage = document.getElementById("modal-alert-message");
                                 if (modalAlertMessage && customAlertModal) {
-                                    modalAlertMessage.textContent =
-                                        "عذراً! قضية 'القاتل المتسلسل' معقدة للغاية وتتطلب 6 لاعبين على الأقل لبدء الجلسة. انتظر اكتمال العدد.";
+                                    modalAlertMessage.textContent = `عذراً! قضية '${activeCase.title}' تتطلب ${requiredPlayersForCase} لاعبين على الأقل لبدء الجلسة. انتظر اكتمال العدد.`;
+                                    customAlertModal.style.setProperty("display", "flex", "important");
+                                    customAlertModal.className = "modal-overlay-active";
+                                }
+                                return;
+                            }
+                            // 🌟 [البند 7]: لا اختراع لأدوار — منع تفعيل قضية عدد لاعبي الغرفة أكبر من أدوارها المتاحة
+                            const maxSupportedPlayers =
+                                (totalPlayersInRoom >= 5 ? 4 : 3) + (activeCase.suspects_pool || []).length;
+                            if (totalPlayersInRoom > maxSupportedPlayers) {
+                                const customAlertModal = document.getElementById("custom-alert-modal");
+                                const modalAlertMessage = document.getElementById("modal-alert-message");
+                                if (modalAlertMessage && customAlertModal) {
+                                    modalAlertMessage.textContent = `عذراً! قضية '${activeCase.title}' تكفي ${maxSupportedPlayers} لاعبين كحد أقصى وفق بياناتها. قلّل عدد اللاعبين أو اختر قضية أخرى.`;
                                     customAlertModal.style.setProperty("display", "flex", "important");
                                     customAlertModal.className = "modal-overlay-active";
                                 }
@@ -601,7 +623,9 @@ function activateCasesClickEngine() {
                                         is_guilty: true,
                                         role_type: "suspect",
                                         radar_choices: activeCase.roles_pool.real_guilty.radar_choices || [],
-                                        radar_correct_choice: null
+                                        radar_correct_choice: null,
+                                        claims: activeCase.roles_pool.real_guilty.claims || [],
+                                        character_context: activeCase.roles_pool.real_guilty.character_context || null
                                     };
                                     console.log(
                                         "🎲 النتيجة الحركية للخلط: حقن كارت (الجاني الحقيقي الفعلي) بنسبة 36%."
@@ -619,7 +643,9 @@ function activateCasesClickEngine() {
                                             is_guilty: false,
                                             role_type: "suspect",
                                             radar_choices: randomSuspect.radar_choices || [],
-                                            radar_correct_choice: randomSuspect.radar_correct_choice || null
+                                            radar_correct_choice: randomSuspect.radar_correct_choice || null,
+                                            claims: randomSuspect.claims || [],
+                                            character_context: randomSuspect.character_context || null
                                         };
                                         console.log(
                                             `🎲 النتيجة الحركية للخلط: حقن كارت مشتبه به بجريمة جانبية (${randomSuspect.role_name}) بنسبة 32%.`
@@ -633,7 +659,10 @@ function activateCasesClickEngine() {
                                             is_guilty: true,
                                             role_type: "suspect",
                                             radar_choices: activeCase.roles_pool.real_guilty.radar_choices || [],
-                                            radar_correct_choice: null
+                                            radar_correct_choice: null,
+                                            claims: activeCase.roles_pool.real_guilty.claims || [],
+                                            character_context:
+                                                activeCase.roles_pool.real_guilty.character_context || null
                                         };
                                     }
                                 } else {
@@ -663,7 +692,9 @@ function activateCasesClickEngine() {
                                             is_guilty: false,
                                             role_type: "innocent_impostor", // رتبة مخصصة للنظام لتسهيل فرز النقاط لاحقاً
                                             radar_choices: impostorChoices,
-                                            radar_correct_choice: null
+                                            radar_correct_choice: null,
+                                            claims: randomSuspect.claims || [],
+                                            character_context: randomSuspect.character_context || null
                                         };
                                         console.log(
                                             `🎲 النتيجة الحركية للخلط: حقن كارت (البريء تماماً المحتال) باستخدام مظهر (${randomSuspect.role_name}) بنسبة 32%.`
@@ -674,47 +705,56 @@ function activateCasesClickEngine() {
                                 // رص الأدوار الثلاثة المتاحة للغرفة وتجهيزها للقذف السحابي المتزامن
                                 finalRolesToDistribute = [
                                     {
-                                        role_name: "القاضي المحقق",
+                                        role_name: activeCase.roles_pool.judge.role_name || "القاضي المحقق",
                                         public_story: activeCase.roles_pool.judge.public_story,
                                         secret_interest: activeCase.roles_pool.judge.secret_interest,
                                         is_guilty: false,
-                                        role_type: "judge"
+                                        role_type: "judge",
+                                        claims: [],
+                                        character_context: activeCase.roles_pool.judge.character_context || null
                                     },
                                     {
-                                        role_name: "محامي الدفاع",
+                                        role_name: activeCase.roles_pool.defense_lawyer.role_name || "محامي الدفاع",
                                         public_story: activeCase.roles_pool.defense_lawyer.public_story,
                                         secret_interest:
                                             activeCase.roles_pool.defense_lawyer.secret_interest ||
                                             "حماية موكلك وتبرئته بكافة الثغرات.",
                                         is_guilty: false,
-                                        role_type: "lawyer"
+                                        role_type: "lawyer",
+                                        claims: activeCase.roles_pool.defense_lawyer.claims || [],
+                                        character_context:
+                                            activeCase.roles_pool.defense_lawyer.character_context || null
                                     },
                                     selectedSuspectCard
                                 ];
-                                finalRolesToDistribute.sort(() => Math.random() - 0.5);
+                                shuffleInPlace(finalRolesToDistribute);
                             } else {
                                 // 🌟 [تحديث حاسم لـ 4 لاعبين فأكثر]: ضمان حقن الجاني الحقيقي إجبارياً قطعياً
                                 // 1. حقن وتثبيت الأدوار السيادية الأساسية للغرفة (القاضي والدفاع)
                                 finalRolesToDistribute.push({
-                                    role_name: "القاضي المحقق",
+                                    role_name: activeCase.roles_pool.judge.role_name || "القاضي المحقق",
                                     public_story: activeCase.roles_pool.judge.public_story,
                                     secret_interest: activeCase.roles_pool.judge.secret_interest,
                                     is_guilty: false,
-                                    role_type: "judge"
+                                    role_type: "judge",
+                                    claims: [],
+                                    character_context: activeCase.roles_pool.judge.character_context || null
                                 });
                                 finalRolesToDistribute.push({
-                                    role_name: "محامي الدفاع",
+                                    role_name: activeCase.roles_pool.defense_lawyer.role_name || "محامي الدفاع",
                                     public_story: activeCase.roles_pool.defense_lawyer.public_story,
                                     secret_interest:
                                         activeCase.roles_pool.defense_lawyer.secret_interest ||
                                         "حماية موكلك بكافة الثغرات.",
                                     is_guilty: false,
-                                    role_type: "lawyer"
+                                    role_type: "lawyer",
+                                    claims: activeCase.roles_pool.defense_lawyer.claims || [],
+                                    character_context: activeCase.roles_pool.defense_lawyer.character_context || null
                                 });
 
                                 // 2. بناء كارت الجاني الحقيقي وتأمينه وحقنه مباشرة كعنصر إجباري ثالث في قائمة التوزيع
                                 let mainGuiltyCard = {
-                                    role_name: activeCase.roles_pool.real_guilty.role_name || "المتهم الرئيسي الجاني",
+                                    role_name: activeCase.roles_pool.real_guilty.role_name || "المتهم الرئيسي",
                                     public_story: activeCase.roles_pool.real_guilty.public_story,
                                     secret_interest:
                                         activeCase.roles_pool.real_guilty.secret_interest ||
@@ -722,7 +762,9 @@ function activateCasesClickEngine() {
                                     is_guilty: true, // الهوية السحابية للمذنب
                                     role_type: "suspect",
                                     radar_choices: activeCase.roles_pool.real_guilty.radar_choices || [],
-                                    radar_correct_choice: null
+                                    radar_correct_choice: null,
+                                    claims: activeCase.roles_pool.real_guilty.claims || [],
+                                    character_context: activeCase.roles_pool.real_guilty.character_context || null
                                 };
                                 finalRolesToDistribute.push(mainGuiltyCard); // 🔴 حقن فوري مباشر لضمان وجوده بالجلسة دائماً
 
@@ -739,6 +781,8 @@ function activateCasesClickEngine() {
                                     role_type: "suspect",
                                     radar_choices: card.radar_choices || [],
                                     radar_correct_choice: card.radar_correct_choice || null,
+                                    claims: card.claims || [],
+                                    character_context: card.character_context || null,
                                     // 🌟 [شبكة المعرفة]: تُنقل خاماً هنا فقط لتُحل لاحقاً بعد اكتمال التوزيع، ثم تُحذف
                                     linked_to: card.linked_to || null,
                                     link_type: card.link_type || null,
@@ -746,19 +790,28 @@ function activateCasesClickEngine() {
                                 }));
 
                                 // خلط المشتبه بهم العاديين بصورة عشوائية
-                                regularSuspectsCards.sort(() => Math.random() - 0.5);
+                                shuffleInPlace(regularSuspectsCards);
 
                                 // 4. شرط حقن محامي الادعاء بالحق المدني (إذا كان العدد 5 لاعبين أو أكثر)
                                 if (totalPlayersInRoom >= 5) {
-                                    const assistantCard = regularSuspectsCards.pop(); // سحب آمن لا يمس الجاني لأنه تم عزله وحقنه مسبقاً
+                                    // 🌟 [البند 7]: محامي الادعاء عضو محكمة بريء بنصوص محايدة من قواعد اللعبة — لا يُنسب إليه سر مشتبه به
                                     finalRolesToDistribute.push({
                                         role_name: "محامي الادعاء بالحق المدني",
-                                        public_story: "أنا هنا لتمثيل الضحية والمطالبة بالقصاص العادل وإدانة الجاني.",
-                                        secret_interest: assistantCard
-                                            ? assistantCard.secret_interest || "كشف الثغرات المصلحية."
-                                            : "مساعدة العدالة القضائية.",
+                                        public_story:
+                                            "أنا هنا لتمثيل الضحية والمطالبة بالقصاص العادل وإدانة الجاني الحقيقي بكل قوة أمام المحكمة.",
+                                        secret_interest: "كشف الثغرات المصلحية وإدانة الجاني.",
                                         is_guilty: false,
-                                        role_type: "lawyer"
+                                        role_type: "lawyer",
+                                        radar_choices: [],
+                                        radar_correct_choice: null,
+                                        claims: [],
+                                        character_context: {
+                                            what_you_know:
+                                                "أنت محامي الادعاء، مهمتك توجيه الأسئلة وإبراز الأدلة الجنائية لإدانة القاتل الحقيقي.",
+                                            what_you_hide:
+                                                "لا تخفي سراً شخصياً؛ مصلحتك هي كشف الجاني وإسقاط محاولات التضليل.",
+                                            acting_goal: "حاصر المشتبه بهم بالأسئلة والأدلة وأثبت تهمة القتل."
+                                        }
                                     });
                                 }
 
@@ -791,7 +844,8 @@ function activateCasesClickEngine() {
                             }
 
                             // خلط المقاعد النهائي لجميع الأدوار (بما فيهم الجاني والسياديين) لعدم كشف موضع كرسيه قبل التوزيع السحابي
-                            finalRolesToDistribute.sort(() => Math.random() - 0.5);
+                            shuffleInPlace(finalRolesToDistribute);
+                            // 🌟 [البند 7]: لا حشو ولا اختراع لمشتبهين — بوابة السعة أعلى الدالة تمنع الوصول لهنا بعدد أكبر من الأدوار
                             playersList.forEach((player, index) => {
                                 assignments[player.id] = finalRolesToDistribute[index];
                             });
@@ -819,15 +873,23 @@ function activateCasesClickEngine() {
                                 }
                             });
 
-                            // 🌟 [البند 3]: اختيار موكل عشوائي واحد وثابت لمحامي الدفاع من بين كل المشتبه بهم (شامل الجاني الحقيقي)
-                            // يتم اختياره لمرة واحدة فقط هنا عند بداية الجولة، ويبقى ثابتاً طوال الجلسة بدل إعادة اختياره عشوائياً في كل مرة يُفتح فيها المودال
-                            const allSuspectUIDs = Object.keys(assignments).filter(
-                                (uid) => assignments[uid].role_type === "suspect"
+                            // 🌟 [البند 3]: موكّل محامي الدفاع ثابت ومحدد من بيانات الجولة — هو المتهم الذي يقف أمام المحكمة
+                            // (الجاني الحقيقي)، وفي وضعية الـ 3 لاعبين التي لا يوجد فيها جاني يكون المتهم الوحيد الموجود.
+                            // لا اختيار عشوائي من بين اللاعبين، ويبقى ثابتاً طوال الجلسة.
+                            let defenseClientUID = null;
+                            const guiltyUID = Object.keys(assignments).find(
+                                (uid) => assignments[uid].is_guilty === true || assignments[uid].is_guilty === "true"
                             );
-                            const randomClientUID =
-                                allSuspectUIDs.length > 0
-                                    ? allSuspectUIDs[Math.floor(Math.random() * allSuspectUIDs.length)]
-                                    : null;
+                            if (guiltyUID) {
+                                defenseClientUID = guiltyUID;
+                            } else {
+                                const onlySuspects = Object.keys(assignments).filter(
+                                    (uid) =>
+                                        assignments[uid].role_type === "suspect" ||
+                                        assignments[uid].role_type === "innocent_impostor"
+                                );
+                                if (onlySuspects.length === 1) defenseClientUID = onlySuspects[0];
+                            }
 
                             update(gameStateRef, {
                                 status: "case_selected",
@@ -839,7 +901,7 @@ function activateCasesClickEngine() {
                                 // 🌟 [شاشة النتائج الكبرى]: لقطة فورية لأرصدة كل اللاعبين قبل بدء الجولة، لحساب دلتا النقاط المكتسبة فيها فقط لاحقاً
                                 scores_at_round_start: roomData.players_scores || {},
                                 // 🌟 [البند 3]: توثيق هوية موكل محامي الدفاع الثابتة لهذه الجولة سحابياً
-                                defense_client_uid: randomClientUID
+                                defense_client_uid: defenseClientUID
                             }).then(() => {
                                 navigateTo(`lobby.html?id=${caseId}`);
                             });
@@ -903,6 +965,36 @@ function showInitialWaitingModal() {
             "مرحباً بك! انتظر الأدمن ليختار القضية المناسبة لبدء جولة المحاكمة."
         );
         m.className = "modal-overlay-active";
+    }
+}
+
+// 🌟 [البند 5]: عرض أي رسالة تنبيه/حكم داخل المودال القضائي الموحد بدل alert المتصفح.
+// يحول الأسطر الجديدة إلى <br>، ويشغّل onClose بعد ضغط زر الإغلاق إن وُجد.
+function showCourtAlert(messageText, onClose) {
+    const m = document.getElementById("custom-alert-modal");
+    const plain = String(messageText);
+    if (!m) {
+        alert(plain);
+        if (onClose) onClose();
+        return;
+    }
+    const titleEl = document.getElementById("modal-alert-title");
+    if (titleEl) titleEl.textContent = t("custom_alert_title");
+    const msgEl = document.getElementById("modal-alert-message");
+    if (msgEl) msgEl.innerHTML = plain.replace(/\n/g, "<br>");
+    m.style.setProperty("display", "flex", "important");
+    m.className = "modal-overlay-active";
+    if (onClose) {
+        const closeBtn = document.getElementById("btn-modal-close");
+        if (closeBtn) {
+            const handler = () => {
+                closeBtn.removeEventListener("click", handler);
+                onClose();
+            };
+            closeBtn.addEventListener("click", handler);
+        } else {
+            onClose();
+        }
     }
 }
 // ==========================================================================
@@ -3253,13 +3345,13 @@ function injectLawyerActionControls(
 
                         // الاتهام لم يعد قائماً (سُحب/استُبدل) → لا نقاط
                         if (!liveAction || (actionData.requestId && liveAction.requestId !== actionData.requestId)) {
-                            alert("⚠️ هذا الاتهام لم يعد قائماً.");
+                            showCourtAlert("⚠️ هذا الاتهام لم يعد قائماً.");
                             reenableButtons();
                             return;
                         }
                         // 🔒 شرط الاستجوابين: لا يُعتمد اتهام قبل إكمال استجوابين (حماية إضافية في جهة القاضي)
                         if (!isVerdictUnlocked(liveState.interrogationsCount)) {
-                            alert("🔒 لا يمكن اعتماد الاتهام قبل إكمال استجوابين.");
+                            showCourtAlert("🔒 لا يمكن اعتماد الاتهام قبل إكمال استجوابين.");
                             reenableButtons();
                             return;
                         }
@@ -3295,7 +3387,7 @@ function injectLawyerActionControls(
                     })
                     .catch((err) => {
                         console.error("❌ تعذر قراءة الحالة الحية قبل اعتماد الاتهام:", err);
-                        alert("⚠️ تعذر التحقق من حالة الجلسة. تأكد من الاتصال ثم حاول مجدداً.");
+                        showCourtAlert("⚠️ تعذر التحقق من حالة الجلسة. تأكد من الاتصال ثم حاول مجدداً.");
                         reenableButtons();
                     });
             });
@@ -4143,7 +4235,10 @@ async function injectEvidenceResponseBox(promptData) {
         getText: () => help.performance
     });
 
-    box.querySelector("#btn-finish-evidence-justification").addEventListener("click", () => {
+    // ⏱️ [البند 2]: مؤقت الـ 10 ثوانٍ يسري على تبرير الدليل أيضاً — الزر يتفعل بعد انتهائه فقط
+    const justifyFinishBtn = box.querySelector("#btn-finish-evidence-justification");
+    attachAnswerTimer(box, justifyFinishBtn, justifyFinishBtn.parentElement);
+    justifyFinishBtn.addEventListener("click", () => {
         submitEvidenceResponse(promptData, "justified");
         box.remove();
     });
@@ -4191,6 +4286,33 @@ function buildTargetedQuestionPool(fullPool, targetCard, clientRoleName) {
     );
 }
 
+// ⏱️ [البند 2]: مؤقت إجابة اللاعب 10 ثوانٍ — زر إنهاء الإجابة لا يتفعل إلا بعد انتهائه، والصندوق لا يُغلق تلقائياً
+function attachAnswerTimer(box, finishBtn, anchorEl) {
+    if (!box || !finishBtn) return;
+    finishBtn.disabled = true;
+    finishBtn.style.opacity = "0.5";
+    finishBtn.style.cursor = "not-allowed";
+    const chip = document.createElement("div");
+    chip.style.cssText =
+        "text-align:center; font-weight:800; color:var(--gold-glow,#d5a75c); font-size:0.95rem; background:rgba(0,0,0,0.4); border:1px solid rgba(213,167,92,0.35); border-radius:8px; padding:3px 10px; margin-top:8px;";
+    let timeLeft = 10;
+    chip.textContent = `⏱️ ${timeLeft}`;
+    (anchorEl || finishBtn).insertAdjacentElement("beforebegin", chip);
+    const iv = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0) {
+            clearInterval(iv);
+            chip.textContent = "انتهى الوقت — يمكنك إنهاء إجابتك الآن";
+            finishBtn.disabled = false;
+            finishBtn.style.opacity = "1";
+            finishBtn.style.cursor = "pointer";
+        } else {
+            chip.textContent = `⏱️ ${timeLeft}`;
+        }
+    }, 1000);
+    finishBtn.addEventListener("click", () => clearInterval(iv));
+}
+
 function renderLawyerFragmentsBox(promptData, matchedQuestion) {
     const box = document.createElement("div");
     box.id = "automated-response-box";
@@ -4227,7 +4349,9 @@ function renderLawyerFragmentsBox(promptData, matchedQuestion) {
         </button>
     `;
     document.body.appendChild(box);
-    box.querySelector("#btn-finish-my-answer").addEventListener("click", () => box.remove());
+    const lawyerFinishBtn = box.querySelector("#btn-finish-my-answer");
+    attachAnswerTimer(box, lawyerFinishBtn);
+    lawyerFinishBtn.addEventListener("click", () => box.remove());
 }
 
 // 🌟 [صندوق الردود الموقوتة]: نظام الارتجال المتكامل (Performance + Exactly 8 Keys)
@@ -4329,7 +4453,9 @@ async function injectAutomatedResponseButtons(promptData) {
         getText: () => help.performance
     });
 
-    box.querySelector("#btn-finish-my-answer").addEventListener("click", () => {
+    const improvFinishBtn = box.querySelector("#btn-finish-my-answer");
+    attachAnswerTimer(box, improvFinishBtn);
+    improvFinishBtn.addEventListener("click", () => {
         box.remove();
     });
 }
@@ -5203,6 +5329,33 @@ function executeVerdictEndGameInner(
                 }
             }
 
+            // 🌟 [البند 6]: تطبيق العقوبات والمكافآت المتقاطعة المكتوبة في ميثاق النقاط على الهدف والدفاع والجاني
+            // (كانت تُطبَّق فقط في المسار العادي؛ الآن تُطبَّق أيضاً عند الحسم المبكر بإدانة أو براءة)
+            if (isConvictionAction) {
+                if (isTargetActuallyGuilty) {
+                    // إدانة الجاني الحقيقي: الجاني -10 | محامي الدفاع -5
+                    updateScore(targetScoreRef, -10);
+                    updateScore(defenseScoreRef, -5);
+                } else if (hasSideSuspect) {
+                    if (isRadarUsedAndMatched) {
+                        updateScore(targetScoreRef, 5);
+                        updateScore(defenseScoreRef, -10);
+                    } else {
+                        updateScore(targetScoreRef, 10);
+                        updateScore(defenseScoreRef, -5);
+                    }
+                    updateScore(guiltyScoreRef, 10); // مكافأة تضليل الجاني المستخبي
+                } else {
+                    updateScore(targetScoreRef, 10);
+                    updateScore(defenseScoreRef, -15);
+                    updateScore(guiltyScoreRef, 10);
+                }
+            } else if (isTargetActuallyGuilty) {
+                // تبرئة الجاني الحقيقي: الجاني +10 | الدفاع +20 (مكافأة التضليل الكبرى)
+                updateScore(targetScoreRef, 10);
+                updateScore(defenseScoreRef, 20);
+            }
+
             // حقن وتحديث الرصيد التراكمي الجديد في الفايربيس دون المساس بأرصدة الجولات السابقة
             // 🌟 محامي الادعاء: نفس نقاط القاضي بالضبط (+20/+17/-15/-12) لاتهامه المعتمد فقط
             const prosecutorEarlyDelta = prosecutorScoreRef ? prosecutorMirrorDelta(finalPoints) : null;
@@ -5212,16 +5365,18 @@ function executeVerdictEndGameInner(
                     finalPoints > 0
                         ? `🔨 حسم سريع وصحيح في الاستجواب (${currentInterrogationsCount})! ربحت +${positivePoints} نقطة كحكم مطلق صارم.`
                         : `⚠️ حكم خاطئ متسرع في الاستجواب (${currentInterrogationsCount})! خسرت -${negativePoints} نقطة كعقوبة مطلقة صارمة.`;
-                alert(msg);
                 // 🎁 تطبيق مكافأة الحضور المخفي أيضاً عند الحسم المبكر لضمان تحقيق شجرة المعادلات كاملة
                 applyHiddenSurvivorBonus();
-                // 🌟 [شاشة النتائج الكبرى]: توثيق نتيجة الحسم المبكر لبناء السرد القصصي الصحيح في شاشة النتائج القادمة
-                endCurrentCourtSession({
-                    ended_reason: "early_verdict",
-                    action: isConvictionAction ? "convict" : "acquit",
-                    target_uid: targetUID,
-                    target_was_guilty: isTargetActuallyGuilty,
-                    judge_won: finalPoints > 0
+                // 🌟 [البند 5]: إظهار نتيجة الحكم في المودال القضائي، وإنهاء الجلسة بعد إغلاقه
+                showCourtAlert(msg, () => {
+                    // 🌟 [شاشة النتائج الكبرى]: توثيق نتيجة الحسم المبكر لبناء السرد القصصي الصحيح في شاشة النتائج القادمة
+                    endCurrentCourtSession({
+                        ended_reason: "early_verdict",
+                        action: isConvictionAction ? "convict" : "acquit",
+                        target_uid: targetUID,
+                        target_was_guilty: isTargetActuallyGuilty,
+                        judge_won: finalPoints > 0
+                    });
                 });
             });
         });
@@ -5240,30 +5395,26 @@ function executeVerdictEndGameInner(
         judgeAccusationDelta = points;
         updateScore(judgeScoreRef, points);
     };
+    // 🌟 [البند 5]: نجمع نص نتيجة الحكم لعرضه في المودال القضائي الموحد بدل alert المتصفح
+    let verdictMsg = "";
     if (isConvictionAction) {
         // 🔴 أولاً: شجرة حالات الإدانة (تُطبق في الـ 3 لاعبين، والـ 4 لاعبين فأكثر عند اختيار القاضي للاعب)
         if (isTargetActuallyGuilty) {
             // 1- لو المتهم جاني فعلي
-            alert(
-                `⚖️ حكم عادل ونزيه! أدان القاضي الجاني الفعلي (${targetedPlayerName}).\n- القاضي: +10 نقاط\n- الجاني: -10 نقاط\n- محامي الدفاع: -5 نقاط`
-            );
+            verdictMsg = `⚖️ حكم عادل ونزيه! أدان القاضي الجاني الفعلي (${targetedPlayerName}).\n- القاضي: +10 نقاط\n- الجاني: -10 نقاط\n- محامي الدفاع: -5 نقاط`;
             awardJudge(10);
             updateScore(targetScoreRef, -10);
             updateScore(defenseScoreRef, -5);
         } else if (hasSideSuspect) {
             if (isRadarUsedAndMatched) {
                 // 2- لو المتهم بريء لديه شبهة أخرى.. وقام القاضي/المحامي بكتابة شبهته بالرادار السحابي
-                alert(
-                    `❌ إدانة خاطئة لبريء مشبوه! لكن تم كشف وفضح شبهته بالرادار السحابي سابقاً.\n- القاضي: -5 نقاط\n- البريء المشبوه: +5 نقاط\n- محامي الدفاع: -10 نقاط`
-                );
+                verdictMsg = `❌ إدانة خاطئة لبريء مشبوه! لكن تم كشف وفضح شبهته بالرادار السحابي سابقاً.\n- القاضي: -5 نقاط\n- البريء المشبوه: +5 نقاط\n- محامي الدفاع: -10 نقاط`;
                 awardJudge(-5);
                 updateScore(targetScoreRef, 5);
                 updateScore(defenseScoreRef, -10);
             } else {
                 // 3- لو المتهم بريء لديه شبهة أخرى.. ولم يحدد القاضي شبهته من الرادار
-                alert(
-                    `❌ إدانة خاطئة لبريء مشبوه دون كشف الرادار السحابي!\n- القاضي: -10 نقاط\n- البريء المشبوه: +10 نقاط\n- محامي الدفاع: -5 نقاط`
-                );
+                verdictMsg = `❌ إدانة خاطئة لبريء مشبوه دون كشف الرادار السحابي!\n- القاضي: -10 نقاط\n- البريء المشبوه: +10 نقاط\n- محامي الدفاع: -5 نقاط`;
                 awardJudge(-10);
                 updateScore(targetScoreRef, 10);
                 updateScore(defenseScoreRef, -5);
@@ -5272,9 +5423,7 @@ function executeVerdictEndGameInner(
             updateScore(guiltyScoreRef, 10);
         } else {
             // 4- لو المتهم بريء تماماً (ليس لديه أي شبهة جانبية في الـ JSON)
-            alert(
-                `❌ كارثة قضائية! تم إدانة لاعب بريء تماماً ليس لديه أي شبهة.\n- القاضي: -10 نقاط\n- الجاني الحقيقي: +10 نقاط (مكافأة تضليل)\n- المتهم البريء: +10 نقاط\n- محامي الدفاع: -15 نقطة`
-            );
+            verdictMsg = `❌ كارثة قضائية! تم إدانة لاعب بريء تماماً ليس لديه أي شبهة.\n- القاضي: -10 نقاط\n- الجاني الحقيقي: +10 نقاط (مكافأة تضليل)\n- المتهم البريء: +10 نقاط\n- محامي الدفاع: -15 نقطة`;
             awardJudge(-10);
             updateScore(guiltyScoreRef, 10);
             updateScore(targetScoreRef, 10);
@@ -5284,34 +5433,26 @@ function executeVerdictEndGameInner(
         // 🟢 ثانياً: شجرة حالات البراءة (تُطبق حصرياً في وضعية الـ 3 لاعبين فقط عند اختيار زر البراءة)
         if (!hasSideSuspect && !isTargetActuallyGuilty) {
             // 1- لو المتهم بريء تماماً حصل على براءة سديدة
-            alert(
-                `🚪 حكم عادل ونزيه! منح القاضي البراءة للاعب بريء تماماً.\n- القاضي: +10 نقاط\n- المتهم البريء: +10 نقاط\n- محامي الدفاع: +15 نقطة`
-            );
+            verdictMsg = `🚪 حكم عادل ونزيه! منح القاضي البراءة للاعب بريء تماماً.\n- القاضي: +10 نقاط\n- المتهم البريء: +10 نقاط\n- محامي الدفاع: +15 نقطة`;
             awardJudge(10);
             updateScore(targetScoreRef, 10);
             updateScore(defenseScoreRef, 15);
         } else if (isTargetActuallyGuilty) {
             // 2- لو المتهم جاني وأفلت بالبراءة الخاطئة
-            alert(
-                `⚠️ كارثة قضائية! وقعت المحكمة في فخ التبرئة الخاطئة وأفلت الجاني الحقيقي بجريمته.\n- القاضي: -10 نقاط\n- الجاني الفعلي: +10 نقاط\n- محامي الدفاع: +20 نقطة (مكافأة التضليل الكبرى)`
-            );
+            verdictMsg = `⚠️ كارثة قضائية! وقعت المحكمة في فخ التبرئة الخاطئة وأفلت الجاني الحقيقي بجريمته.\n- القاضي: -10 نقاط\n- الجاني الفعلي: +10 نقاط\n- محامي الدفاع: +20 نقطة (مكافأة التضليل الكبرى)`;
             awardJudge(-10);
             updateScore(targetScoreRef, 10);
             updateScore(defenseScoreRef, 20);
         } else if (hasSideSuspect) {
             if (isRadarUsedAndMatched) {
                 // 3- لو المتهم بريء لديه شبهة .. مع اختيار الشبهة وتطابقها بالرادار السحابي
-                alert(
-                    `🔍 براءة مع كشف الشبهة! برأ القاضي المتهم من الجريمة الكبرى بذكاء وفضح شبهته بالرادار السحابي.\n- القاضي: +10 نقاط\n- المتهم المشبوه: -5 نقاط\n- محامي الدفاع: -5 نقاط`
-                );
+                verdictMsg = `🔍 براءة مع كشف الشبهة! برأ القاضي المتهم من الجريمة الكبرى بذكاء وفضح شبهته بالرادار السحابي.\n- القاضي: +10 نقاط\n- المتهم المشبوه: -5 نقاط\n- محامي الدفاع: -5 نقاط`;
                 awardJudge(10);
                 updateScore(targetScoreRef, -5);
                 updateScore(defenseScoreRef, -5);
             } else {
                 // 4- لو المتهم بريء لديه شبهة .. ولم يتم كشفها بالرادار
-                alert(
-                    `🚪 براءة طبيعية لمشتبه به! تبرئة من الكبرى مع نجاح المتهم في إخفاء شبهته الجانبية.\n- القاضي: +5 نقاط\n- المتهم المشبوه: +5 نقاط\n- محامي الدفاع: +10 نقاط`
-                );
+                verdictMsg = `🚪 براءة طبيعية لمشتبه به! تبرئة من الكبرى مع نجاح المتهم في إخفاء شبهته الجانبية.\n- القاضي: +5 نقاط\n- المتهم المشبوه: +5 نقاط\n- محامي الدفاع: +10 نقاط`;
                 awardJudge(5);
                 updateScore(targetScoreRef, 5);
                 updateScore(defenseScoreRef, 10);
@@ -5331,14 +5472,16 @@ function executeVerdictEndGameInner(
     // ==========================================================================
     applyHiddenSurvivorBonus();
 
-    // استدعاء محرك التطهير الآمن للتحويل الفوري المتزامن لجميع الأجهزة القضائية
+    // 🌟 [البند 5]: إظهار نتيجة الحكم في المودال القضائي، ثم استدعاء محرك التطهير الآمن بعد إغلاقه
     // 🌟 [شاشة النتائج الكبرى]: تمرير ملخص الحكم النهائي لتُبنى عليه القصة السردية في صفحة النتائج القادمة
-    endCurrentCourtSession({
-        ended_reason: "verdict",
-        action: isConvictionAction ? "convict" : "acquit",
-        target_uid: targetUID,
-        target_was_guilty: isTargetActuallyGuilty,
-        judge_won: judgeWonThisVerdict
+    showCourtAlert(verdictMsg, () => {
+        endCurrentCourtSession({
+            ended_reason: "verdict",
+            action: isConvictionAction ? "convict" : "acquit",
+            target_uid: targetUID,
+            target_was_guilty: isTargetActuallyGuilty,
+            judge_won: judgeWonThisVerdict
+        });
     });
 }
 

@@ -300,7 +300,85 @@
                         </button>
                         <div class="accordion-panel">
                             <p class="guide-text" data-i18n="guide.a4">
-                                يتفعل زر الحكم للقاضي، وزر الاتهام لمحامي الادعاء، بعد إكمال استجوابين. الحكم المبكر (عند الاستجواب 2 أو 3) له نقاط أعلى: الحكم الصحيح يمنح القاضي +20 عند الاستجواب 2 و+17 عند الثالث، والخاطئ يخصم منه -15 و-12 على الترتيب. بعد ذلك تصبح المرحلة العامة: +10 للحكم الصحيح و-10 للخاطئ.
+                                يتفعل زر الحكم للقاضي، وزر الاتهام لمحامي الادعاء، بعد إكمال استجوابين. الحكم المبكر
+                                (عند الاستجواب 2 أو 3) له نقاط أعلى: الحكم الصحيح يمنح القاضي +20 عند الاستجواب 2 و+17
+                                عند الثالث، والخاطئ يخصم منه -15 و-12 على الترتيب. بعد ذلك تصبح المرحلة العامة: +10
+                                للحكم الصحيح و-10 للخاطئ.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- المربع: قوانين النقاط الحالية (نفس game.html) -->
+                    <div class="accordion-item">
+                        <button class="accordion-trigger">
+                            <span>ما هي قوانين النقاط الحالية بالتفصيل؟</span>
+                            <span class="arrow"></span>
+                        </button>
+                        <div class="accordion-panel">
+                            <p class="guide-text">
+                                <strong>⚖️ القاضي المحقق</strong><br />
+                                • استجوابين (حكم صحيح): <span style="color: #1f8a4c; font-weight: 700">+20 نقطة</span
+                                ><br />
+                                • استجوابين (حكم خاطئ): <span style="color: #c0392b; font-weight: 700">-15 نقطة</span
+                                ><br />
+                                • 3 استجوابات (حكم صحيح): <span style="color: #1f8a4c; font-weight: 700">+17 نقطة</span
+                                ><br />
+                                • 3 استجوابات (حكم خاطئ): <span style="color: #c0392b; font-weight: 700">-12 نقطة</span
+                                ><br />
+                                • المرحلة العامة (إدانة جاني / براءة بريء):
+                                <span style="color: #1f8a4c; font-weight: 700">+10 نقاط</span><br />
+                                • المرحلة العامة (خطأ قضائي / تبرئة جاني):
+                                <span style="color: #c0392b; font-weight: 700">-10 نقاط</span><br />
+                                • اتهام محامي الادعاء الذي تعتمده: تحصل على نفس نقاط الحكم أعلاه بالضبط<br />
+                                • كاشف الشبهة (قرار صحيح):
+                                <span style="color: #1f8a4c; font-weight: 700">+5 نقاط</span> | قرار خاطئ:
+                                <span style="color: #8d99a8; font-weight: 700">0 (بلا خصم)</span><br />
+                                • تخطي الاستجواب 15 ومضاعفاتها:
+                                <span style="color: #c0392b; font-weight: 700">خصم -5 نقاط</span> (عقوبة تشتيت الجلسة)
+                            </p>
+                            <p class="guide-text">
+                                <strong>👔 محامي الادعاء</strong><br />
+                                • الاتهام لا يُفتح إلا بعد <strong>استجوابين</strong> (مثل القاضي)<br />
+                                • اتهام صحيح اعتمده القاضي: <strong>نفس نقاط القاضي بالضبط</strong><br />
+                                • استجواب 2: <span style="color: #1f8a4c; font-weight: 700">+20</span> صحيح /
+                                <span style="color: #c0392b; font-weight: 700">-15</span> خاطئ<br />
+                                • استجواب 3: <span style="color: #1f8a4c; font-weight: 700">+17</span> صحيح /
+                                <span style="color: #c0392b; font-weight: 700">-12</span> خاطئ<br />
+                                • المرحلة العامة: <span style="color: #1f8a4c; font-weight: 700">+10</span> صحيح /
+                                <span style="color: #c0392b; font-weight: 700">-10</span> خاطئ (-5 إن كانت شبهة المتهم
+                                قد كُشفت بالرادار)<br />
+                                • كاشف الشبهة (قرار صحيح):
+                                <span style="color: #1f8a4c; font-weight: 700">+10 نقاط</span> | قرار خاطئ:
+                                <span style="color: #8d99a8; font-weight: 700">0 (بلا خصم)</span><br />
+                                • عدم استخدام الكاشف أو منصة الاتهام (أو كليهما):
+                                <span style="color: #c0392b; font-weight: 700">خصم -10 نقاط مرة واحدة فقط</span> (آخر
+                                الجولة)
+                            </p>
+                            <p class="guide-text">
+                                <strong>👥 الدفاع والمتهمون</strong><br />
+                                • إدانة الجاني الحقيقي:
+                                <span style="color: #c0392b; font-weight: 700">الجاني -10</span> |
+                                <span style="color: #c0392b; font-weight: 700">محامي الدفاع -5</span><br />
+                                • إدانة المشتبه به (دون رادار):
+                                <span style="color: #1f8a4c; font-weight: 700">المشتبه به +10</span> |
+                                <span style="color: #c0392b; font-weight: 700">الدفاع -5</span><br />
+                                • إدانة المشتبه به (بالرادار):
+                                <span style="color: #1f8a4c; font-weight: 700">المشتبه به +5</span> |
+                                <span style="color: #c0392b; font-weight: 700">الدفاع -10</span><br />
+                                • إدانة لاعب بريء تماماً:
+                                <span style="color: #1f8a4c; font-weight: 700">البريء +10</span> |
+                                <span style="color: #c0392b; font-weight: 700">الدفاع -15</span><br />
+                                • تبرئة الجاني الحقيقي:
+                                <span style="color: #1f8a4c; font-weight: 700">الجاني +10</span> |
+                                <span style="color: #1f8a4c; font-weight: 700">الدفاع +20</span> (مكافأة التضليل الكبرى)
+                            </p>
+                            <p class="guide-text">
+                                <strong>🎭 مكافآت الحضور والتضليل</strong><br />
+                                • تضليل القاضي (إدانة شخص آخر):
+                                <span style="color: #1f8a4c; font-weight: 700">الجاني الحقيقي +10 نقاط</span><br />
+                                • الحضور المخفي الحذر:
+                                <span style="color: #1f8a4c; font-weight: 700">المشتبه غير المستهدف +5 نقاط</span>
+                                (تُمنح تلقائياً لمن لم يُكشف بالرادار أو يُدان بالجلسة)
                             </p>
                         </div>
                     </div>
@@ -315,7 +393,8 @@
                             <p class="guide-text" data-i18n="guide.a5">
                                 الموسوعة تحتوي على 11 قضية محبوكة بدقة (مثل سرقة الخاتم، اختراق الخادم، الخطف في سوق
                                 الجمعة، واختطاف المليونير من البرج). تم نقل قضية "القاتل المتسلسل وفوضى تجميع 6 لاعبين"
-                                لتكون القضية رقم 1 المثبتة إجبارياً في أعلى الواجهة كطعم تشويقي لحث اللاعبين على دعوة أصدقائهم.
+                                لتكون القضية رقم 1 المثبتة إجبارياً في أعلى الواجهة كطعم تشويقي لحث اللاعبين على دعوة
+                                أصدقائهم.
                             </p>
                         </div>
                     </div>
@@ -323,15 +402,17 @@
                     <!-- المربع 6: ميكانيكية الكشف والاعتراف النهائي وعلاقته بالخطف -->
                     <div class="accordion-item">
                         <button class="accordion-trigger">
-                            <span data-i18n="guide.q6">كيف تنتهي اللعبة وما هي ميكانيكية "الاعتراف النهائي وسرد القصة"؟</span>
+                            <span data-i18n="guide.q6"
+                                >كيف تنتهي اللعبة وما هي ميكانيكية "الاعتراف النهائي وسرد القصة"؟</span
+                            >
                             <span class="arrow"></span>
                         </button>
                         <div class="accordion-panel">
                             <p class="guide-text" data-i18n="guide.a6">
                                 بعد صدور الحكم، يتم تشغيل دالة الكشف (Reveal). إذا كُشف الجاني، يظهر أمامه نص إجباري
-                                يقرأه بصوت عالٍ يعترف فيه بجريمته ويكشف ديناميكياً عن مكان إخفاء الضحية. وإذا أفلت الجاني وخسر القاضي، يظهر النص
-                                الذهبي للجاني ليفضح ذكائه ويسخر من المحكمة ويكشف أين خبأ الضحية بعد أن أصبح في أمان
-                                تماماً!
+                                يقرأه بصوت عالٍ يعترف فيه بجريمته ويكشف ديناميكياً عن مكان إخفاء الضحية. وإذا أفلت
+                                الجاني وخسر القاضي، يظهر النص الذهبي للجاني ليفضح ذكائه ويسخر من المحكمة ويكشف أين خبأ
+                                الضحية بعد أن أصبح في أمان تماماً!
                             </p>
                         </div>
                     </div>
@@ -348,7 +429,11 @@
                                 باحدث الأفكار و متعة الغموض و الاثارة اما ان كنت تريد فهذا موقع يعرض جميع اعمالي
                             </p>
                             <footer>
-                                <a href="https://ahmello-web.vercel.app/" target="_blank" id="btn-visit-portfolio" data-i18n="guide.btn_visit_portfolio"
+                                <a
+                                    href="https://ahmello-web.vercel.app/"
+                                    target="_blank"
+                                    id="btn-visit-portfolio"
+                                    data-i18n="guide.btn_visit_portfolio"
                                     >زر موقعي</a
                                 >
                             </footer>

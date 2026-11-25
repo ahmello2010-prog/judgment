@@ -368,6 +368,16 @@
             body.lobby-initializing > *:not(#lobby-loading-screen):not(script) {
                 pointer-events: none !important;
             }
+        /* 📱 [البند 8]: تصغير أحجام واجهة اللوبي والتحميل على الهواتف مع الحفاظ على الوضوح */
+        @media (max-width: 480px) {
+            .court-sovereign-navbar { padding: 8px 10px; }
+            .court-top-actions-group .btn-secondary,
+            .court-top-actions-group button { font-size: 0.75rem; padding: 6px 8px; }
+            .loading-main-title { font-size: 1.6rem; }
+            .loading-subtitle-hint { font-size: 0.8rem; }
+            .gavel-emoji { font-size: 2.2rem; }
+            .loading-card-content { padding: 18px 14px; }
+        }
         </style>
     </head>
     <body class="body3">
@@ -632,3 +642,4 @@
         </script>
     </body>
 </html>
+
