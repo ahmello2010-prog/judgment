@@ -16,7 +16,6 @@ function shuffleInPlace(arr) {
 
 export const PERMANENT_PLAYERS_STORAGE_KEY = "court_offline_permanent_players";
 export const OFFLINE_SESSION_STORAGE_KEY = "court_offline_game_state";
-export const SOLO_SESSION_STORAGE_KEY = "court_solo_game_state";
 
 let cachedCases = null;
 
@@ -452,18 +451,18 @@ export function distributeRoles(activeCase, playersList) {
 // ==========================================================================
 // 7. إدارة جلسة اللعب الحالية وتخزينها الآمن المستمر
 // ==========================================================================
-export function saveOfflineSession(state, storageKey = OFFLINE_SESSION_STORAGE_KEY) {
+export function saveOfflineSession(state) {
     try {
         if (!state) return;
-        localStorage.setItem(storageKey, JSON.stringify(state));
+        localStorage.setItem(OFFLINE_SESSION_STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
         console.warn("[OfflineEngine] Failed to save offline session:", e);
     }
 }
 
-export function loadOfflineSession(storageKey = OFFLINE_SESSION_STORAGE_KEY) {
+export function loadOfflineSession() {
     try {
-        const saved = localStorage.getItem(storageKey);
+        const saved = localStorage.getItem(OFFLINE_SESSION_STORAGE_KEY);
         if (!saved) return null;
         const parsed = JSON.parse(saved);
         // التحقق من صحة الجلسة المحفوظة
@@ -476,9 +475,9 @@ export function loadOfflineSession(storageKey = OFFLINE_SESSION_STORAGE_KEY) {
     }
 }
 
-export function clearOfflineSession(storageKey = OFFLINE_SESSION_STORAGE_KEY) {
+export function clearOfflineSession() {
     try {
-        localStorage.removeItem(storageKey);
+        localStorage.removeItem(OFFLINE_SESSION_STORAGE_KEY);
     } catch (e) {}
 }
 
