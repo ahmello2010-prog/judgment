@@ -721,6 +721,41 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- العب ضد بوتات (الوضع الفردي) -->
+                    <div class="rm-card rm-card--primary" id="card-solo-play" role="button" tabindex="0">
+                        <div
+                            class="rm-thumb"
+                            style="display: flex; align-items: center; justify-content: center; color: var(--rm-gold)"
+                            aria-hidden="true">
+                            <svg
+                                viewBox="0 0 48 48"
+                                width="52"
+                                height="52"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <rect x="11" y="14" width="26" height="20" rx="5"></rect>
+                                <path d="M24 8v6"></path>
+                                <circle cx="24" cy="6" r="2"></circle>
+                                <circle cx="19" cy="23" r="2.2" fill="currentColor"></circle>
+                                <circle cx="29" cy="23" r="2.2" fill="currentColor"></circle>
+                                <path d="M18 29h12"></path>
+                                <path d="M7 22v5"></path>
+                                <path d="M41 22v5"></path>
+                                <path d="M17 39h14"></path>
+                            </svg>
+                        </div>
+                        <div class="rm-card-body">
+                            <span class="rm-card-title" data-i18n="rooms.card_solo_title">العب ضد بوتات</span>
+                            <span class="rm-card-desc" data-i18n="rooms.card_solo_desc"
+                                >واجه بوتات ذكية في محاكمة فردية واختر أي دور في القضية.</span
+                            >
+                        </div>
+                        <span class="rm-chevron" aria-hidden="true">‹</span>
+                    </div>
                 </div>
             </main>
         </div>
@@ -787,6 +822,37 @@
                     }
                 });
             });
+
+            // فتح صفحة اللعب الفردي ضد البوتات (solo.html)
+            (function () {
+                var soloCard = document.getElementById("card-solo-play");
+                if (!soloCard) return;
+                function goToSolo() {
+                    if (typeof window.cinematicNavigate === "function") {
+                        window.cinematicNavigate("solo.html");
+                    } else {
+                        window.location.href = "solo.html";
+                    }
+                }
+                soloCard.addEventListener("click", function () {
+                    if (typeof window.isOfflineReady === "function") {
+                        window
+                            .isOfflineReady()
+                            .then(function (ready) {
+                                if (!ready && !navigator.onLine) {
+                                    if (typeof window.showFirstTimeOfflineModal === "function") {
+                                        window.showFirstTimeOfflineModal();
+                                    }
+                                    return;
+                                }
+                                goToSolo();
+                            })
+                            .catch(goToSolo);
+                        return;
+                    }
+                    goToSolo();
+                });
+            })();
         </script>
 
         <!-- ربط القائمة الجانبية مستقلاً عن app.js: يعمل حتى لو تأخر تحميل Firebase أو فشل استيراد ملف -->

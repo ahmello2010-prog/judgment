@@ -111,6 +111,7 @@ export async function prepareOfflineAssets() {
 
         const secondaryFiles = [
             "/guide.html",
+            "/solo.html",
             "/site.webmanifest",
             "/favicon.ico",
             "/favicon.svg",
@@ -119,6 +120,7 @@ export async function prepareOfflineAssets() {
             "/fonts/Alexandria-Bold.ttf",
             "/fonts/Harmattan-Medium.ttf",
             "/js/improv.js",
+            "/js/solo.js",
             "/js/radio.js",
             "/js/soundtrack.js",
             "/js/transitions.js",

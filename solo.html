@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <title data-i18n="solo.page_title">محكمة الأدوار - اللعب الفردي ضد البوتات</title>
+        <meta name="description" content="محكمة الأدوار - الوضع الفردي للعب ضد البوتات" />
+        <link rel="stylesheet" href="css/style.css" />
+        <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="shortcut icon" href="/favicon.ico" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
+        <style>
+            :root {
+                --gold-glow: #d5a75c;
+                --gold-dark: #b58b42;
+                --bg-deep: #080d16;
+                --card-bg: rgba(13, 25, 43, 0.92);
+                --border-gold: rgba(213, 167, 92, 0.35);
+            }
+
+            body.solo-body {
+                margin: 0;
+                padding: 0;
+                background: linear-gradient(180deg, #0d1523 0%, #151d2a 50%, #050a12 100%);
+                color: #ffffff;
+                font-family: "Alexandria", system-ui, sans-serif;
+                min-height: 100vh;
+                min-height: 100dvh;
+                display: block;
+                height: auto;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            .solo-container {
+                width: 100%;
+                max-width: 640px;
+                margin: 0 auto;
+                padding: 12px 14px 120px;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            .solo-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 8px 4px 12px;
+                border-bottom: 1px solid var(--border-gold);
+            }
+
+            .solo-title {
+                margin: 0;
+                font-size: 1.1rem;
+                font-weight: 800;
+                color: var(--gold-glow);
+            }
+
+            .solo-subtitle {
+                font-size: 0.75rem;
+                color: rgba(255, 255, 255, 0.7);
+            }
+
+            .btn-back-rooms {
+                color: rgba(255, 255, 255, 0.85);
+                text-decoration: none;
+                font-size: 0.8rem;
+                font-weight: 700;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                padding: 6px 12px;
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.05);
+                transition: all 0.2s;
+            }
+
+            .btn-back-rooms:hover {
+                border-color: var(--gold-glow);
+                color: var(--gold-glow);
+            }
+
+            .solo-card {
+                background: var(--card-bg);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                border: 1.5px solid var(--border-gold);
+                border-radius: 16px;
+                padding: 16px 14px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            .solo-card-title {
+                margin: 0;
+                font-size: 1rem;
+                font-weight: 800;
+                color: var(--gold-glow);
+            }
+
+            .solo-field {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .solo-label {
+                font-size: 0.85rem;
+                font-weight: 700;
+                color: #f3e2be;
+            }
+
+            .solo-select,
+            .solo-textarea {
+                width: 100%;
+                box-sizing: border-box;
+                background: rgba(0, 0, 0, 0.42);
+                border: 1.5px solid rgba(213, 167, 92, 0.35);
+                border-radius: 10px;
+                color: #ffffff;
+                font-family: inherit;
+                font-size: 0.9rem;
+                padding: 10px 12px;
+                outline: none;
+            }
+
+            .solo-select:focus,
+            .solo-textarea:focus {
+                border-color: var(--gold-glow);
+            }
+
+            .solo-hint {
+                font-size: 0.76rem;
+                color: #cbd5e1;
+                margin: 0;
+                line-height: 1.45;
+            }
+
+            .solo-stepper-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 10px;
+                padding: 8px 12px;
+            }
+
+            .solo-stepper-controls {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .solo-step-btn {
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+                border: 1px solid var(--border-gold);
+                background: rgba(213, 167, 92, 0.14);
+                color: var(--gold-glow);
+                font-size: 1.1rem;
+                font-weight: 800;
+                cursor: pointer;
+            }
+
+            .solo-step-btn:disabled {
+                opacity: 0.4;
+                cursor: not-allowed;
+            }
+
+            .solo-count-val {
+                min-width: 24px;
+                text-align: center;
+                font-size: 1.05rem;
+                font-weight: 800;
+                color: var(--gold-glow);
+            }
+
+            .solo-breakdown {
+                font-size: 0.8rem;
+                color: #ffe9b3;
+                font-weight: 600;
+            }
+
+            .solo-seg-group {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+
+            .solo-seg-btn {
+                padding: 10px 8px;
+                border-radius: 10px;
+                border: 1.5px solid rgba(255, 255, 255, 0.15);
+                background: rgba(255, 255, 255, 0.04);
+                color: #e2e8f0;
+                font-family: inherit;
+                font-size: 0.85rem;
+                font-weight: 700;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+
+            .solo-seg-btn.is-active {
+                background: rgba(213, 167, 92, 0.22);
+                border-color: var(--gold-glow);
+                color: #ffe9b3;
+            }
+
+            .btn-action-gold {
+                width: 100%;
+                padding: 12px;
+                background: linear-gradient(135deg, var(--gold-glow) 0%, var(--gold-dark) 100%);
+                color: #050a12;
+                border: none;
+                border-radius: 12px;
+                font-family: "Alexandria", sans-serif;
+                font-size: 0.95rem;
+                font-weight: 800;
+                cursor: pointer;
+                box-shadow: 0 4px 16px rgba(213, 167, 92, 0.3);
+                transition: all 0.2s;
+            }
+
+            .btn-action-gold:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            .btn-secondary-dark {
+                width: 100%;
+                padding: 10px 12px;
+                background: rgba(255, 255, 255, 0.06);
+                color: #f1f5f9;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 10px;
+                font-family: inherit;
+                font-size: 0.85rem;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .solo-meta-pills {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                font-size: 0.78rem;
+            }
+
+            .solo-meta-tag {
+                padding: 4px 10px;
+                border-radius: 8px;
+                background: rgba(213, 167, 92, 0.14);
+                border: 1px solid var(--border-gold);
+                color: #ffe9b3;
+                font-weight: 700;
+            }
+
+            .solo-role-box {
+                background: rgba(0, 0, 0, 0.28);
+                border: 1px solid var(--border-gold);
+                border-radius: 12px;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .solo-role-section-title {
+                font-size: 0.78rem;
+                font-weight: 800;
+                color: var(--gold-glow);
+                margin: 0;
+            }
+
+            .solo-role-text {
+                font-size: 0.85rem;
+                line-height: 1.6;
+                color: #f1f5f9;
+                margin: 0;
+            }
+
+            .solo-participants-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .solo-seat-card {
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                border-radius: 10px;
+                padding: 10px;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .solo-seat-card.is-human {
+                border-color: var(--gold-glow);
+                background: rgba(213, 167, 92, 0.12);
+            }
+
+            .solo-seat-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                font-size: 0.82rem;
+                font-weight: 800;
+            }
+
+            .solo-seat-badge {
+                font-size: 0.68rem;
+                padding: 2px 6px;
+                border-radius: 6px;
+                background: rgba(255, 255, 255, 0.1);
+                color: #e2e8f0;
+            }
+
+            .solo-seat-card.is-human .solo-seat-badge {
+                background: var(--gold-glow);
+                color: #050a12;
+            }
+
+            .solo-seat-role {
+                font-size: 0.76rem;
+                color: #ffe9b3;
+            }
+
+            .solo-status-banner {
+                background: rgba(0, 0, 0, 0.32);
+                border-inline-start: 3px solid var(--gold-glow);
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-size: 0.84rem;
+                line-height: 1.5;
+                color: #f1f5f9;
+            }
+
+            /* شريط الشبهة الثابت على الشاشة (مخادع <---> مفضوح) بالـ RTL */
+            .solo-suspicion-meter {
+                position: fixed;
+                bottom: 12px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: calc(100% - 24px);
+                max-width: 600px;
+                z-index: 9000;
+                background: linear-gradient(180deg, rgba(16, 26, 44, 0.96) 0%, rgba(9, 15, 26, 0.98) 100%);
+                border: 1.5px solid var(--gold-glow);
+                border-radius: 14px;
+                padding: 10px 14px 12px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+                box-sizing: border-box;
+                display: none;
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .solo-meter-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 0.78rem;
+                font-weight: 800;
+                color: var(--gold-glow);
+            }
+
+            .solo-meter-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .solo-meter-end {
+                flex: none;
+                font-size: 0.8rem;
+                font-weight: 800;
+            }
+
+            .solo-meter-end--cunning {
+                color: #4ade80;
+            }
+
+            .solo-meter-end--exposed {
+                color: #f87171;
+            }
+
+            .solo-meter-track {
+                position: relative;
+                flex: 1;
+                height: 12px;
+                border-radius: 999px;
+                background: linear-gradient(to left, rgba(74, 222, 128, 0.28), rgba(250, 204, 21, 0.28), rgba(248, 113, 113, 0.32));
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                overflow: visible;
+            }
+
+            html[dir="ltr"] .solo-meter-track {
+                background: linear-gradient(to right, rgba(74, 222, 128, 0.28), rgba(250, 204, 21, 0.28), rgba(248, 113, 113, 0.32));
+            }
+
+            .solo-meter-fill {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                inset-inline-start: 0;
+                width: 50%;
+                border-radius: 999px;
+                background: linear-gradient(to left, #4ade80, #facc15, #f87171);
+                opacity: 0.45;
+                transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            html[dir="ltr"] .solo-meter-fill {
+                background: linear-gradient(to right, #4ade80, #facc15, #f87171);
+            }
+
+            .solo-meter-thumb {
+                position: absolute;
+                top: 50%;
+                inset-inline-start: calc(50% - 10px);
+                width: 20px;
+                height: 20px;
+                margin-top: -10px;
+                border-radius: 50%;
+                background: #ffffff;
+                border: 3px solid var(--gold-glow);
+                box-shadow: 0 0 12px rgba(213, 167, 92, 0.85);
+                transition: inset-inline-start 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            /* المودال */
+            .modal-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                background: rgba(5, 10, 18, 0.92);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                z-index: 99999;
+                display: none;
+                justify-content: center;
+                align-items: center;
+                padding: 16px;
+                box-sizing: border-box;
+            }
+
+            .modal-box {
+                background: linear-gradient(180deg, #131d2e 0%, #0c1421 100%);
+                border: 2px solid var(--gold-glow);
+                border-radius: 18px;
+                padding: 18px 16px;
+                max-width: 520px;
+                width: 100%;
+                max-height: 90vh;
+                overflow-y: auto;
+                box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+                color: #fff;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .keys-eight-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+
+            .improv-key-chip {
+                background: rgba(213, 167, 92, 0.12);
+                border: 1px solid rgba(213, 167, 92, 0.4);
+                border-radius: 8px;
+                padding: 8px;
+                font-size: 0.78rem;
+                color: #ffe9b3;
+                line-height: 1.35;
+                font-weight: 700;
+                text-align: center;
+            }
+
+            .solo-alert-inline {
+                display: none;
+                padding: 9px 12px;
+                border-radius: 10px;
+                background: rgba(239, 68, 68, 0.16);
+                border: 1px solid rgba(248, 113, 113, 0.65);
+                color: #fecaca;
+                font-size: 0.82rem;
+                font-weight: 700;
+                line-height: 1.45;
+            }
+        </style>
+    </head>
+    <body class="solo-body">
+        <div class="solo-container">
+            <header class="solo-header">
+                <div style="display: flex; align-items: center; gap: 8px">
+                    <span style="font-size: 1.5rem" aria-hidden="true">⚖️</span>
+                    <div>
+                        <h1 class="solo-title" data-i18n="solo.header_title">محكمة الأدوار</h1>
+                        <span class="solo-subtitle" data-i18n="solo.header_subtitle">الوضع الفردي — العب ضد بوتات</span>
+                    </div>
+                </div>
+                <a href="rooms.html" class="btn-back-rooms" data-i18n="solo.back_rooms">‹ الرئيسية</a>
+            </header>
+
+            <!-- مربع استئناف جلسة محفوظة -->
+            <section id="solo-resume-box" class="solo-card" style="display: none">
+                <h2 class="solo-card-title" data-i18n="solo.resume_title">🔄 متابعة الجلسة الفردية</h2>
+                <p class="solo-hint" data-i18n="solo.resume_desc">
+                    توجد جلسة لعب ضد بوتات محفوظة على جهازك، يمكنك استئنافها أو بدء جولة جديدة.
+                </p>
+                <div class="solo-meta-pills" id="solo-resume-meta"></div>
+                <div style="display: flex; gap: 8px">
+                    <button type="button" id="btn-solo-resume" class="btn-action-gold" data-i18n="solo.btn_resume">
+                        ▶️ متابعة الجلسة
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-solo-discard-resume"
+                        class="btn-secondary-dark"
+                        data-i18n="solo.btn_new_round">
+                        🔄 جولة جديدة
+                    </button>
+                </div>
+            </section>
+
+            <!-- شاشة إعداد الجلسة الفردية -->
+            <section id="solo-setup-section" class="solo-card">
+                <h2 class="solo-card-title" data-i18n="solo.setup_title">⚙️ تجهيز جلسة اللعب الفردي</h2>
+
+                <div class="solo-field">
+                    <label for="solo-case-select" class="solo-label" data-i18n="solo.case_label">اختيار القضية</label>
+                    <select id="solo-case-select" class="solo-select">
+                        <option value="" data-i18n="solo.case_placeholder">اختر القضية...</option>
+                    </select>
+                    <p id="solo-case-min-hint" class="solo-hint"></p>
+                </div>
+
+                <div class="solo-field">
+                    <span class="solo-label" data-i18n="solo.players_count_label">عدد اللاعبين الكلي</span>
+                    <div class="solo-stepper-row">
+                        <div class="solo-stepper-controls">
+                            <button type="button" id="btn-solo-players-minus" class="solo-step-btn">-</button>
+                            <strong id="solo-players-display" class="solo-count-val">6</strong>
+                            <button type="button" id="btn-solo-players-plus" class="solo-step-btn">+</button>
+                        </div>
+                        <span id="solo-players-breakdown" class="solo-breakdown">6 (أنت + 5 بوتات)</span>
+                    </div>
+                </div>
+
+                <div class="solo-field">
+                    <span class="solo-label" data-i18n="solo.difficulty_label">مستوى الصعوبة</span>
+                    <div class="solo-seg-group" id="solo-difficulty-group">
+                        <button
+                            type="button"
+                            class="solo-seg-btn"
+                            data-difficulty="easy"
+                            data-i18n="solo.difficulty_easy">
+                            سهل
+                        </button>
+                        <button
+                            type="button"
+                            class="solo-seg-btn is-active"
+                            data-difficulty="medium"
+                            data-i18n="solo.difficulty_medium">
+                            متوسط
+                        </button>
+                        <button
+                            type="button"
+                            class="solo-seg-btn"
+                            data-difficulty="hard"
+                            data-i18n="solo.difficulty_hard">
+                            صعب
+                        </button>
+                    </div>
+                </div>
+
+                <div class="solo-field">
+                    <label for="solo-role-select" class="solo-label" data-i18n="solo.role_label"
+                        >اختيار الدور المطلوب</label
+                    >
+                    <select id="solo-role-select" class="solo-select">
+                        <option value="random" data-i18n="solo.role_random">عشوائي</option>
+                        <option value="judge" data-i18n="solo.role_judge">قاضي</option>
+                        <option value="defense_lawyer" data-i18n="solo.role_defense_lawyer">محامي دفاع</option>
+                        <option value="court_member" data-i18n="solo.role_court_member">عضو محكمة</option>
+                        <option value="real_guilty" data-i18n="solo.role_real_guilty">الجاني الحقيقي</option>
+                        <option value="side_crime" data-i18n="solo.role_side_crime">متهم بجريمة جانبية</option>
+                        <option value="general_suspect" data-i18n="solo.role_general_suspect">متهم عام</option>
+                    </select>
+                </div>
+
+                <button type="button" id="btn-solo-start" class="btn-action-gold" data-i18n="solo.btn_start">
+                    ⚖️ ابدأ المحاكمة الفردية
+                </button>
+            </section>
+
+            <!-- ساحة الجلسة الفردية (الهيكل الأساسي) -->
+            <section id="solo-stage-section" class="solo-card" style="display: none">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                    <h2 class="solo-card-title" data-i18n="solo.court_title">🏛️ قاعة المحاكمة الفردية</h2>
+                    <button
+                        type="button"
+                        id="btn-solo-new-round"
+                        class="btn-secondary-dark"
+                        style="width: auto; padding: 6px 12px"
+                        data-i18n="solo.btn_new_round">
+                        🔄 جولة جديدة
+                    </button>
+                </div>
+
+                <div class="solo-meta-pills" id="solo-session-meta"></div>
+
+                <!-- بطاقة دور اللاعب الحقيقي -->
+                <div class="solo-role-box">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                        <span class="solo-role-section-title" data-i18n="solo.my_role_title">بطاقة دورك</span>
+                        <strong id="solo-human-role-name" style="color: #ffe9b3; font-size: 0.95rem"></strong>
+                    </div>
+                    <p class="solo-role-section-title" data-i18n="solo.public_story">الرواية العلنية:</p>
+                    <p id="solo-human-public-story" class="solo-role-text"></p>
+                    <p class="solo-role-section-title" data-i18n="solo.secret_interest">المصلحة السرية:</p>
+                    <p id="solo-human-secret-interest" class="solo-role-text"></p>
+                    <p class="solo-role-section-title" data-i18n="solo.acting_goal">هدف التمثيل:</p>
+                    <p id="solo-human-acting-goal" class="solo-role-text"></p>
+                </div>
+
+                <!-- المشاركون (أنت + البوتات) -->
+                <div class="solo-field">
+                    <span class="solo-label" data-i18n="solo.seats_title">المشاركون في الجلسة</span>
+                    <div id="solo-participants-grid" class="solo-participants-grid"></div>
+                </div>
+
+                <!-- أزرار التفاعل التجريبية في المرحلة الحالية -->
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                    <button
+                        type="button"
+                        id="btn-solo-open-answer"
+                        class="btn-action-gold"
+                        data-i18n="solo.btn_simulate_question">
+                        🗨️ فتح سؤال الاستجواب (دورك)
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-solo-bot-stub"
+                        class="btn-secondary-dark"
+                        data-i18n="solo.btn_bot_turn_stub">
+                        🤖 تحضير دور البوت
+                    </button>
+                </div>
+
+                <div class="solo-field">
+                    <span class="solo-label" data-i18n="solo.last_action_title">آخر تحديث في الجلسة</span>
+                    <div id="solo-last-action-box" class="solo-status-banner" data-i18n="solo.no_actions_yet">
+                        ابدأ بالرد على السؤال الموجه إليك أو استعرض الأدوار.
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- الشريط الثابت لدرجة الشبهة (يظهر فقط عندما يكون اللاعب الحقيقي متهماً) -->
+        <div id="solo-suspicion-meter" class="solo-suspicion-meter" role="status" aria-live="polite">
+            <div class="solo-meter-header">
+                <span data-i18n="solo.meter_title">مؤشر الشبهة</span>
+                <span id="solo-meter-score-text">50/100</span>
+            </div>
+            <div class="solo-meter-row">
+                <span class="solo-meter-end solo-meter-end--cunning" data-i18n="solo.meter_cunning">مخادع</span>
+                <div class="solo-meter-track">
+                    <div id="solo-meter-fill" class="solo-meter-fill"></div>
+                    <div id="solo-meter-thumb" class="solo-meter-thumb"></div>
+                </div>
+                <span class="solo-meter-end solo-meter-end--exposed" data-i18n="solo.meter_exposed">مفضوح</span>
+            </div>
+        </div>
+
+        <!-- مودال إجابة اللاعب الحقيقي -->
+        <div id="modal-solo-answer" class="modal-overlay">
+            <div class="modal-box">
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        border-bottom: 1px solid var(--border-gold);
+                        padding-bottom: 8px;
+                    ">
+                    <h3 style="margin: 0; color: var(--gold-glow); font-size: 1.05rem" data-i18n="solo.answer_modal_title">
+                        🎙️ دورك في الإجابة
+                    </h3>
+                    <button
+                        type="button"
+                        id="btn-solo-close-answer"
+                        style="background: transparent; border: none; color: #cbd5e1; font-size: 1.4rem; cursor: pointer">
+                        &times;
+                    </button>
+                </div>
+
+                <div class="solo-field">
+                    <span class="solo-label" data-i18n="solo.question_label">السؤال الموجه إليك:</span>
+                    <div
+                        id="solo-answer-question"
+                        style="
+                            background: rgba(213, 167, 92, 0.12);
+                            border-inline-start: 3px solid var(--gold-glow);
+                            padding: 10px;
+                            border-radius: 8px;
+                            font-size: 0.9rem;
+                            font-weight: 700;
+                            line-height: 1.5;
+                        "></div>
+                </div>
+
+                <div class="solo-field">
+                    <span class="solo-label" data-i18n="solo.keys_label">مفاتيح الارتجال الخاصة بدورك:</span>
+                    <div id="solo-answer-keys" class="keys-eight-grid"></div>
+                    <p class="solo-hint" data-i18n="solo.keys_hint">
+                        يجب أن تتضمن إجابتك مفتاح ارتجال واحد على الأقل (كلمة أو جملة منه).
+                    </p>
+                </div>
+
+                <div class="solo-field">
+                    <label for="solo-answer-input" class="solo-label" data-i18n="solo.answer_board_label"
+                        >السبورة النصية للإجابة:</label
+                    >
+                    <textarea
+                        id="solo-answer-input"
+                        class="solo-textarea"
+                        rows="4"
+                        data-i18n-placeholder="solo.answer_placeholder"
+                        placeholder="اكتب إجابتك هنا مستخدماً أحد مفاتيح الارتجال المعروضة..."></textarea>
+                </div>
+
+                <div id="solo-answer-error" class="solo-alert-inline" role="alert"></div>
+
+                <button type="button" id="btn-solo-submit-answer" class="btn-action-gold" data-i18n="solo.btn_submit_answer">
+                    ✅ إرسال الإجابة
+                </button>
+            </div>
+        </div>
+
+        <!-- مودال التنبيه الموحد -->
+        <div id="modal-solo-alert" class="modal-overlay">
+            <div class="modal-box" style="max-width: 380px; text-align: center">
+                <h3 style="margin: 0; color: var(--gold-glow); font-size: 1.05rem" data-i18n="custom_alert_title">
+                    تنبيه قضائي
+                </h3>
+                <p id="solo-alert-message" style="margin: 0; font-size: 0.9rem; line-height: 1.5; color: #f1f5f9"></p>
+                <button type="button" id="btn-solo-alert-ok" class="btn-action-gold" data-i18n="btn.ok">حسناً</button>
+            </div>
+        </div>
+
+        <script type="module" src="js/i18n.js"></script>
+        <script type="module" src="js/offline-manager.js"></script>
+        <script type="module" src="js/solo.js"></script>
+    </body>
+</html>
