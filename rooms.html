@@ -282,6 +282,9 @@
             .offline-mode-choice { display:flex; align-items:center; gap:12px; padding:12px; text-align:start; border:1px solid var(--rm-line); border-radius:12px; background:var(--rm-surface); color:var(--rm-cream); font:inherit; cursor:pointer; }
             .offline-mode-choice strong { display:block; margin-bottom:3px; }
             .offline-mode-choice span { color:var(--rm-muted); font-size:.78rem; line-height:1.45; }
+            .offline-mode-choice-group { display:flex; flex-direction:column; gap:4px; }
+            .offline-mode-choice:disabled { opacity:.58; cursor:not-allowed; }
+            .offline-mode-coming-soon { padding-inline:12px; color:var(--rm-gold); font-size:.72rem; font-weight:700; }
             .offline-mode-close { align-self:flex-end; border:0; background:transparent; color:var(--rm-muted); font:inherit; cursor:pointer; }
 
             /* البطاقات */
@@ -740,10 +743,13 @@
                     <span aria-hidden="true" style="font-size:1.5rem">👥</span>
                     <span><strong data-i18n="rooms.offline_friends_title">العب مع أصدقائك</strong><span data-i18n="rooms.offline_friends_desc">مرروا الجهاز بين اللاعبين واستخدموا الأدوار السرية.</span></span>
                 </button>
-                <button type="button" class="offline-mode-choice" data-offline-destination="solo.html">
-                    <span aria-hidden="true" style="font-size:1.5rem">🤖</span>
-                    <span><strong data-i18n="rooms.card_solo_title">العب ضد البوتات</strong><span data-i18n="rooms.card_solo_desc">جولة فردية ضد لاعبين افتراضيين بلا إنترنت.</span></span>
-                </button>
+                <div class="offline-mode-choice-group">
+                    <button type="button" class="offline-mode-choice" disabled aria-disabled="true" aria-describedby="solo-mode-coming-soon">
+                        <span aria-hidden="true" style="font-size:1.5rem">🤖</span>
+                        <span><strong data-i18n="rooms.card_solo_title">العب ضد البوتات</strong><span data-i18n="rooms.card_solo_desc">جولة فردية ضد لاعبين افتراضيين بلا إنترنت.</span></span>
+                    </button>
+                    <small id="solo-mode-coming-soon" class="offline-mode-coming-soon" data-i18n="rooms.solo_coming_soon">قريبًا</small>
+                </div>
             </div>
         </div>
 
