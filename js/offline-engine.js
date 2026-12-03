@@ -413,6 +413,7 @@ export function distributeRoles(activeCase, playersList) {
         assignments[player.id] = {
             playerId: player.id,
             playerName: player.name,
+            isBot: player.isBot === true,
             pin: player.pin,
             role_name: assignedRole.role_name,
             role_type: assignedRole.role_type,

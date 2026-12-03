@@ -276,6 +276,13 @@
                 grid-template-columns: 1fr 1fr;
                 gap: 14px;
             }
+            .offline-mode-overlay { position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(3,7,13,.82); backdrop-filter:blur(5px); }
+            .offline-mode-box { width:min(420px,94vw); display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:16px; border:1px solid var(--rm-gold); background:#101a29; box-shadow:0 16px 48px #000a; }
+            .offline-mode-box h2 { margin:0; color:var(--rm-gold); font-size:1.05rem; }
+            .offline-mode-choice { display:flex; align-items:center; gap:12px; padding:12px; text-align:start; border:1px solid var(--rm-line); border-radius:12px; background:var(--rm-surface); color:var(--rm-cream); font:inherit; cursor:pointer; }
+            .offline-mode-choice strong { display:block; margin-bottom:3px; }
+            .offline-mode-choice span { color:var(--rm-muted); font-size:.78rem; line-height:1.45; }
+            .offline-mode-close { align-self:flex-end; border:0; background:transparent; color:var(--rm-muted); font:inherit; cursor:pointer; }
 
             /* البطاقات */
             .rm-card {
@@ -725,6 +732,21 @@
             </main>
         </div>
 
+        <div id="offline-mode-modal" class="offline-mode-overlay" role="dialog" aria-modal="true" aria-labelledby="offline-mode-title">
+            <div class="offline-mode-box">
+                <button type="button" id="btn-close-offline-mode" class="offline-mode-close" data-i18n="btn.close">إغلاق ✕</button>
+                <h2 id="offline-mode-title" data-i18n="rooms.offline_mode_title">اختار طريقة اللعب الأوفلاين</h2>
+                <button type="button" class="offline-mode-choice" data-offline-destination="offline.html">
+                    <span aria-hidden="true" style="font-size:1.5rem">👥</span>
+                    <span><strong data-i18n="rooms.offline_friends_title">العب مع أصدقائك</strong><span data-i18n="rooms.offline_friends_desc">مرروا الجهاز بين اللاعبين واستخدموا الأدوار السرية.</span></span>
+                </button>
+                <button type="button" class="offline-mode-choice" data-offline-destination="solo.html">
+                    <span aria-hidden="true" style="font-size:1.5rem">🤖</span>
+                    <span><strong data-i18n="rooms.card_solo_title">العب ضد البوتات</strong><span data-i18n="rooms.card_solo_desc">جولة فردية ضد لاعبين افتراضيين بلا إنترنت.</span></span>
+                </button>
+            </div>
+        </div>
+
         <!-- نافذة الإنذارات والمودال الموحد (نفس الـ ID المعتمد في السكريبت) -->
         <div id="custom-alert-modal" class="modal-overlay-hidden">
             <div class="modal-alert-box">
@@ -930,6 +952,16 @@
         </script>
 
         <!-- محرك الترجمة الشامل الموحد -->
+        <script>
+            // الرجوع إلى قائمة الغرف ينهي جولة البوتات المحفوظة على هذا الجهاز، حتى مع استعادة الصفحة من الذاكرة المؤقتة.
+            (function () {
+                function clearSoloBotSession() {
+                    try { localStorage.removeItem("court_solo_bot_session"); } catch (_) {}
+                }
+                clearSoloBotSession();
+                window.addEventListener("pageshow", clearSoloBotSession);
+            })();
+        </script>
         <script type="module" src="js/i18n.js"></script>
 
         <!-- مدير الجاهزية ووضع الأوفلاين -->

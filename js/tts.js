@@ -1026,9 +1026,9 @@ export function initGlobalTextReader() {
 
             <div class="tts-dock-voice-row" style="display:flex;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.72rem;color:#cbd5e1;">
                 <span data-i18n="tts.voice">${isEn ? "Speaker Voice:" : "صوت المتحدث:"}</span>
-                <select id="tts-voice-select" style="background:#0a1118;border:1px solid rgba(213,167,92,0.5);color:var(--gold-glow,#d5a75c);border-radius:6px;padding:3px 6px;font-family:inherit;font-size:0.68rem;cursor:pointer;outline:none;max-width:180px;">
-                    <option value="__device_auto__" selected data-i18n="tts.default_voice">${isEn ? "Default System Voice (Web Speech)" : "صوت النظام الافتراضي (Web Speech)"}</option>
-                </select>
+                <ul id="tts-voice-select" role="listbox" aria-label="${isEn ? "Speaker voice" : "صوت المتحدث"}" style="list-style:none;background:#0a1118;border:1px solid rgba(213,167,92,0.5);color:var(--gold-glow,#d5a75c);border-radius:6px;padding:4px 6px;font-family:inherit;font-size:0.68rem;cursor:pointer;max-width:180px;max-height:110px;overflow:auto;margin:0;">
+                    <li><button type="button" role="option" data-choice-value="__device_auto__" aria-selected="true" data-i18n="tts.default_voice" style="border:0;background:transparent;color:inherit;font:inherit;text-align:right;cursor:pointer;">${isEn ? "Default System Voice (Web Speech)" : "صوت النظام الافتراضي (Web Speech)"}</button></li>
+                </ul>
             </div>
 
             <div class="tts-dock-actions" style="margin-top:6px;">
@@ -1387,19 +1387,24 @@ export function initGlobalTextReader() {
                 : arVoices;
 
             orderedVoices.forEach((v, idx) => {
-                const opt = document.createElement("option");
-                opt.value = v.voiceURI || v.name;
-                opt.textContent = `${v.name}${idx === 0 && preferredMaleVoice ? " — صوت رجالي مفضل" : idx === 0 ? " — صوت عربي مفضل" : ""}`;
-                if (idx === 0) opt.selected = true;
-                voiceSelect.appendChild(opt);
+                const item = document.createElement("li");
+                const button = document.createElement("button");
+                button.type = "button";
+                button.setAttribute("role", "option");
+                button.dataset.choiceValue = v.voiceURI || v.name;
+                button.setAttribute("aria-selected", String(idx === 0));
+                button.style.cssText = "border:0;background:transparent;color:inherit;font:inherit;text-align:right;cursor:pointer;width:100%;padding:4px 2px";
+                button.textContent = `${v.name}${idx === 0 && preferredMaleVoice ? " — صوت رجالي مفضل" : idx === 0 ? " — صوت عربي مفضل" : ""}`;
+                item.appendChild(button);
+                voiceSelect.appendChild(item);
             });
+            voiceSelect.value = orderedVoices[0].voiceURI || orderedVoices[0].name;
             readerState.selectedVoiceURI = voiceSelect.value;
         } else {
-            const opt = document.createElement("option");
-            opt.value = "__device_auto__";
-            opt.textContent = "صوت النظام الافتراضي (Web Speech)";
-            opt.selected = true;
-            voiceSelect.appendChild(opt);
+            const item = document.createElement("li");
+            item.innerHTML = `<button type="button" role="option" data-choice-value="__device_auto__" aria-selected="true" data-i18n="tts.default_voice" style="border:0;background:transparent;color:inherit;font:inherit;text-align:right;cursor:pointer;width:100%;padding:4px 2px">صوت النظام الافتراضي (Web Speech)</button>`;
+            voiceSelect.appendChild(item);
+            voiceSelect.value = "__device_auto__";
             readerState.selectedVoiceURI = null;
         }
     }
@@ -1410,11 +1415,16 @@ export function initGlobalTextReader() {
     }
 
     if (voiceSelect) {
-        voiceSelect.addEventListener("change", (e) => {
-            const val = e.target.value;
+        voiceSelect.addEventListener("click", (e) => {
+            const choice = e.target.closest("[data-choice-value]");
+            if (!choice) return;
+            voiceSelect.value = choice.dataset.choiceValue;
+            voiceSelect.querySelectorAll("[data-choice-value]").forEach((item) => {
+                item.setAttribute("aria-selected", String(item === choice));
+            });
+            const val = voiceSelect.value;
             readerState.selectedVoiceURI = val === "__device_auto__" ? null : val;
-            const selectedText = e.target.options[e.target.selectedIndex].text;
-            showReaderToast(`تم تفعيل: ${selectedText}`);
+            showReaderToast(`تم تفعيل: ${choice.textContent}`);
         });
     }
 
@@ -1570,7 +1580,7 @@ export function updateReaderUiTexts() {
         if (normalChip) normalChip.textContent = isEn ? "Normal" : "عادي";
         const voiceRowSpan = root.querySelector(".tts-dock-voice-row > span:first-child");
         if (voiceRowSpan) voiceRowSpan.textContent = isEn ? "Speaker Voice:" : "صوت المتحدث:";
-        const defOpt = root.querySelector('#tts-voice-select option[value="__device_auto__"]');
+        const defOpt = root.querySelector('#tts-voice-select [data-choice-value="__device_auto__"]');
         if (defOpt) defOpt.textContent = isEn ? "Default System Voice (Web Speech)" : "صوت النظام الافتراضي (Web Speech)";
         const testBtnSpan = root.querySelector("#tts-dock-test > span:last-child");
         if (testBtnSpan) testBtnSpan.textContent = isEn ? "Test Audio on Device" : "فحص الصوت في جهازك";

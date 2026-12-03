@@ -49,6 +49,23 @@ function shuffleInPlace(arr) {
     return arr;
 }
 
+function bindGameChoiceList(list) {
+    if (!list) return;
+    list.value = "";
+    list.querySelectorAll("[data-choice-value]").forEach((choice) => {
+        choice.style.cssText = "width:100%;padding:10px;background:#161c26;color:#fff;border:1px solid var(--gold-glow);border-radius:7px;font-family:Alexandria,sans-serif;font-size:.85rem;text-align:right;cursor:pointer";
+    });
+    list.addEventListener("click", (event) => {
+        const choice = event.target.closest("[data-choice-value]");
+        if (!choice || !list.contains(choice)) return;
+        list.value = choice.dataset.choiceValue;
+        list.querySelectorAll("[data-choice-value]").forEach((item) => {
+            item.setAttribute("aria-pressed", item === choice ? "true" : "false");
+        });
+        list.dispatchEvent(new Event("change"));
+    });
+}
+
 const navigateTo = (url) => {
     if (typeof window !== "undefined" && window.cinematicNavigate) {
         window.cinematicNavigate(url);
@@ -1512,17 +1529,16 @@ function renderCircularSeats(playersList, assignments, gameState) {
                                 } else {
                                     pickerHTML += `
                                     <label style="color: var(--gold-glow); font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 8px;">اختر اللاعب الذي تريد استجوابه:</label>
-                                    <select id="questions-target-player" style="width: 100%; padding: 10px; background: #161c26; color: #fff; border: 1px solid var(--gold-glow); border-radius: 6px; font-family: 'Alexandria'; font-size: 0.85rem; outline: none; margin-bottom: 12px;">
-                                        <option value="">-- اختر لاعباً --</option>
+                                    <ul id="questions-target-player" class="court-player-list" style="list-style:none;max-height:30vh;overflow-y:auto;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:7px;">
                                 `;
                                     Object.keys(latestPlayersData).forEach((key) => {
                                         const p = latestPlayersData[key];
                                         const card = latestAssignments[p.uid] || {};
                                         if (card.role_type !== "judge" && card.role_type !== "lawyer") {
-                                            pickerHTML += `<option value="${p.uid}">${p.name} (${card.role_name || "متهم"})</option>`;
+                                            pickerHTML += `<li><button type="button" data-choice-value="${escapeHtml(p.uid)}" aria-pressed="false">${escapeHtml(p.name)} (${escapeHtml(card.role_name || "متهم")})</button></li>`;
                                         }
                                     });
-                                    pickerHTML += `</select>`;
+                                    pickerHTML += `</ul>`;
                                 }
 
                                 pickerHTML += `
@@ -1632,6 +1648,8 @@ function renderCircularSeats(playersList, assignments, gameState) {
                                 if (fixedTargetUID) {
                                     loadQuestionsForTarget(fixedTargetUID);
                                 } else {
+                                    const targetList = document.getElementById("questions-target-player");
+                                    bindGameChoiceList(targetList);
                                     document
                                         .getElementById("questions-target-player")
                                         .addEventListener("change", function () {
@@ -2226,27 +2244,38 @@ document.addEventListener("click", function (event) {
         return;
     }
 
-    const cardOffline = event.target.closest("#card-offline-play");
-    if (cardOffline) {
-        if (typeof window.isOfflineReady === "function") {
-            window
-                .isOfflineReady()
-                .then((ready) => {
-                    if (!ready && !navigator.onLine) {
-                        if (typeof window.showFirstTimeOfflineModal === "function") {
-                            window.showFirstTimeOfflineModal();
-                        }
-                        return;
-                    }
-                    navigateTo("offline.html");
-                })
-                .catch(() => {
-                    navigateTo("offline.html");
-                });
-            return;
-        }
-        navigateTo("offline.html");
+    const offlineModeModal = document.getElementById("offline-mode-modal");
+    if (event.target.closest("#card-offline-play")) {
+        if (offlineModeModal) offlineModeModal.style.display = "flex";
+        else navigateTo("offline.html");
         return;
+    }
+    if (event.target.closest("#btn-close-offline-mode") || event.target === offlineModeModal) {
+        if (offlineModeModal) offlineModeModal.style.display = "none";
+        return;
+    }
+    const offlineChoice = event.target.closest("[data-offline-destination]");
+    if (offlineChoice) {
+        const destination = offlineChoice.dataset.offlineDestination || "offline.html";
+        if (offlineModeModal) offlineModeModal.style.display = "none";
+        const goToMode = () => navigateTo(destination);
+        if (typeof window.isOfflineReady === "function") {
+            window.isOfflineReady().then((ready) => {
+                if (!ready && !navigator.onLine) {
+                    if (typeof window.showFirstTimeOfflineModal === "function") window.showFirstTimeOfflineModal();
+                    return;
+                }
+                goToMode();
+            }).catch(goToMode);
+        } else goToMode();
+        return;
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        const modal = document.getElementById("offline-mode-modal");
+        if (modal) modal.style.display = "none";
     }
 });
 
@@ -3616,8 +3645,7 @@ function injectLawyerActionControls(
                 <div style="text-align: right; font-family: 'Alexandria', sans-serif; direction: rtl;">
                     ${isDefenseLawyer && clientNameHeader ? `<p style="color: var(--gold-glow); font-weight: 700; font-size: 0.9rem; margin-bottom: 10px;">🛡️ دافع عن موكلك: (${clientNameHeader})</p>` : ""}
                     <label style="color: var(--gold-glow); font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 8px;">اختر المتهم المستهدف لعرض الأدلة الخاصة به تحديداً:</label>
-                    <select id="evidence-target-player" style="width: 100%; padding: 10px; background: #161c26; color: #fff; border: 1px solid var(--gold-glow); border-radius: 6px; font-family: 'Alexandria'; font-size: 0.85rem; outline: none; margin-bottom: 15px;">
-                        <option value="">-- اختر لاعباً --</option>
+                    <ul id="evidence-target-player" class="court-player-list" style="list-style:none;max-height:30vh;overflow-y:auto;margin:0 0 15px;padding:0;display:flex;flex-direction:column;gap:7px;">
             `;
 
             Object.keys(latestPlayersData).forEach((key) => {
@@ -3626,12 +3654,12 @@ function injectLawyerActionControls(
                 // 🌟 [البند 4]: استثناء الموكل نفسه تماماً من قائمة محامي الدفاع - لا يجمع أدلة تشتيت ضد عميله
                 if (isDefenseLawyer && clientUID && p.uid === clientUID) return;
                 if (card.role_type !== "judge" && card.role_type !== "lawyer") {
-                    pickerHTML += `<option value="${p.uid}">${p.name} (${card.role_name || "متهم"})</option>`;
+                    pickerHTML += `<li><button type="button" data-choice-value="${escapeHtml(p.uid)}" aria-pressed="false">${escapeHtml(p.name)} (${escapeHtml(card.role_name || "متهم")})</button></li>`;
                 }
             });
 
             pickerHTML += `
-                    </select>
+                    </ul>
                     <div id="evidence-results-area" class="custom-modal-scroll-area" style="display: flex; flex-direction: column; gap: 12px; max-height: 240px; overflow-y: auto !important; padding: 4px 5px;">
                         <p style="color: #cfd8e3; font-size: 0.85rem; text-align: center;">بانتظار اختيار المتهم المستهدف لعرض أدلته الخاصة...</p>
                     </div>
@@ -3641,6 +3669,7 @@ function injectLawyerActionControls(
             document.getElementById("modal-alert-message").innerHTML = pickerHTML;
 
             const targetSelect = document.getElementById("evidence-target-player");
+            bindGameChoiceList(targetSelect);
             const resultsArea = document.getElementById("evidence-results-area");
 
             targetSelect.addEventListener("change", function () {
@@ -3766,20 +3795,19 @@ function injectLawyerActionControls(
             let pickerHTML = `
                 <div style="text-align: right; font-family: 'Alexandria', sans-serif; direction: rtl;">
                     <label style="color: var(--gold-glow); font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 8px;">اختر اللاعب الذي تريد استجوابه:</label>
-                    <select id="questions-target-player" style="width: 100%; padding: 10px; background: #161c26; color: #fff; border: 1px solid var(--gold-glow); border-radius: 6px; font-family: 'Alexandria'; font-size: 0.85rem; outline: none; margin-bottom: 12px;">
-                        <option value="">-- اختر لاعباً --</option>
+                    <ul id="questions-target-player" class="court-player-list" style="list-style:none;max-height:30vh;overflow-y:auto;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:7px;">
             `;
 
             Object.keys(latestPlayersData).forEach((key) => {
                 const p = latestPlayersData[key];
                 const card = latestAssignments[p.uid] || {};
                 if (card.role_type !== "judge" && card.role_type !== "lawyer") {
-                    pickerHTML += `<option value="${p.uid}">${p.name} (${card.role_name || "متهم"})</option>`;
+                    pickerHTML += `<li><button type="button" data-choice-value="${escapeHtml(p.uid)}" aria-pressed="false">${escapeHtml(p.name)} (${escapeHtml(card.role_name || "متهم")})</button></li>`;
                 }
             });
 
             pickerHTML += `
-                    </select>
+                    </ul>
                     <p id="questions-count-display" style="color: #cfd8e3; font-size: 0.85rem; text-align: center; min-height: 20px; margin: 0 0 12px;">بانتظار اختيار اللاعب المستهدف لعرض عدد أسئلته الخاصة...</p>
                     <button id="btn-pull-random-question" disabled style="width: 100%; padding: 12px; background: var(--gold-glow); color: #101820; border: none; border-radius: 8px; font-family: 'Alexandria'; font-weight: 700; font-size: 0.9rem; cursor: pointer; opacity: 0.5;">🎲 اسحب سؤالاً عشوائياً</button>
                     <p id="questions-drawn-result" style="color: #ffe9b3; font-size: 0.85rem; text-align: center; margin-top: 12px; min-height: 20px;"></p>
@@ -3789,6 +3817,7 @@ function injectLawyerActionControls(
             document.getElementById("modal-alert-message").innerHTML = pickerHTML;
 
             const targetSelect = document.getElementById("questions-target-player");
+            bindGameChoiceList(targetSelect);
             const countDisplay = document.getElementById("questions-count-display");
             const btnPull = document.getElementById("btn-pull-random-question");
             const drawnResult = document.getElementById("questions-drawn-result");
@@ -4629,7 +4658,7 @@ function openJudgeRadarModal(playersList, assignments, gameStateRef) {
                 let htmlContent = `
                     <div style="text-align: right; font-family: 'Alexandria', sans-serif; direction: rtl;">
                         <label style="color: var(--gold-glow); font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 6px;">1. اختر الشخصية التي تريد فحصها:</label>
-                        <select id="court-target-player" style="width: 100%; padding: 10px; background: #161c26; color: #fff; border: 1px solid var(--gold-glow); border-radius: 6px; font-family: 'Alexandria'; font-size: 0.85rem; outline: none; margin-bottom: 14px;">
+                        <ul id="court-target-player" class="court-player-list" style="list-style:none;max-height:25vh;overflow-y:auto;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:7px;">
                 `;
 
                 playersList.forEach((p) => {
@@ -4643,12 +4672,12 @@ function openJudgeRadarModal(playersList, assignments, gameStateRef) {
                             localStorage.getItem(`failed_radar_${mySecretUID}_target_${p.id}_${currentRoomCode}`) ===
                                 "true";
                         const statusTag = isRevealed ? " ✅ (انكشفت شبهته)" : isFailedForMe ? " 🔒 (مغلق لك)" : "";
-                        htmlContent += `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(card.role_name)})${statusTag}</option>`;
+                        htmlContent += `<li><button type="button" data-choice-value="${escapeHtml(p.id)}" aria-pressed="false">${escapeHtml(p.name)} (${escapeHtml(card.role_name || "متهم")})${statusTag}</button></li>`;
                     }
                 });
 
                 htmlContent += `
-                        </select>
+                        </ul>
 
                         <label style="color: var(--gold-glow); font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 8px;">2. اختر التهمة الجانبية التي تعتقد أن الشخصية ارتكبتها:</label>
                         <div id="radar-choices-container" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;"></div>
@@ -4677,6 +4706,7 @@ function openJudgeRadarModal(playersList, assignments, gameStateRef) {
                 const btnReveal = document.getElementById("btn-radar-submit-reveal");
                 const btnSurrender = document.getElementById("btn-radar-surrender");
                 const targetPlayerSelect = document.getElementById("court-target-player");
+                bindGameChoiceList(targetPlayerSelect);
 
                 let selectedChoiceText = null;
 
@@ -4898,7 +4928,9 @@ function openJudgeRadarModal(playersList, assignments, gameStateRef) {
                         radarRevealedPlayers[targetUID] = true;
                         localStorage.setItem(`locked_radar_target_${targetUID}_${currentRoomCode}`, "true");
 
-                        const opt = targetPlayerSelect.querySelector(`option[value="${targetUID}"]`);
+                        const opt = Array.from(targetPlayerSelect.querySelectorAll("[data-choice-value]")).find(
+                            (item) => item.dataset.choiceValue === targetUID
+                        );
                         if (opt && !opt.textContent.includes("✅")) {
                             opt.textContent = `${targetName} (${targetCard.role_name || ""}) ✅ (انكشفت شبهته)`;
                         }
@@ -4939,7 +4971,9 @@ function openJudgeRadarModal(playersList, assignments, gameStateRef) {
                             "true"
                         );
 
-                        const opt = targetPlayerSelect.querySelector(`option[value="${targetUID}"]`);
+                        const opt = Array.from(targetPlayerSelect.querySelectorAll("[data-choice-value]")).find(
+                            (item) => item.dataset.choiceValue === targetUID
+                        );
                         if (opt && !opt.textContent.includes("🔒") && !opt.textContent.includes("✅")) {
                             opt.textContent = `${targetName} (${targetCard.role_name || ""}) 🔒 (مغلق لك)`;
                         }

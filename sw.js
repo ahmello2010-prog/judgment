@@ -3,8 +3,8 @@
 // ==========================================================================
 
 // ⚠️ لازم يتطابق مع CACHE_NAME في js/offline-manager.js
-// غيّر الرقم (v3 → v4 ...) كل ما تعدّل ملفات اللعبة عشان يتحدّث الكاش عند المستخدمين
-const CACHE_NAME = "judgment-cache-v4";
+// غيّر الرقم مع تعديلات الأصول حتى يتحدّث الكاش عند المستخدمين
+const CACHE_NAME = "judgment-cache-v5";
 
 // قائمة الملفات الأساسية والضرورية لتشغيل اللعبة أوفلاين بالكامل
 const ESSENTIAL_ASSETS = [
@@ -13,6 +13,7 @@ const ESSENTIAL_ASSETS = [
     "/rooms.html",
     "/guide.html",
     "/offline.html",
+    "/solo.html",
     "/css/style.css",
     "/cases.json",
     "/site.webmanifest",
@@ -34,6 +35,7 @@ const ESSENTIAL_ASSETS = [
     "/js/tts.js",
     "/js/offline-manager.js",
     "/js/offline-engine.js",
+    "/js/solo-game.js",
     "/img/backg.jpeg",
     "/img/create.jpg",
     "/img/join.jpg",

@@ -2,7 +2,7 @@
 // 🌐 js/offline-manager.js — مدير الجاهزية والاتصال لوضع الأوفلاين
 // ==========================================================================
 
-const CACHE_NAME = "judgment-cache-v4"; // يتطابق مع CACHE_NAME في sw.js
+const CACHE_NAME = "judgment-cache-v5"; // يتطابق مع CACHE_NAME في sw.js
 const OFFLINE_READY_FLAG = "judgment_offline_ready";
 const FIRST_TIME_WARNING_SHOWN_FLAG = "judgment_first_time_warning_shown";
 
@@ -31,7 +31,14 @@ export async function isOfflineReady() {
 
         const cache = await caches.open(CACHE_NAME);
         // فحص وجود الملفات الجوهرية التي لا يمكن بدونها تشغيل اللعبة
-        const requiredPaths = ["/offline.html", "/cases.json", "/css/style.css", "/js/offline-engine.js"];
+        const requiredPaths = [
+            "/offline.html",
+            "/solo.html",
+            "/cases.json",
+            "/css/style.css",
+            "/js/offline-engine.js",
+            "/js/solo-game.js"
+        ];
         for (const path of requiredPaths) {
             const match = await cache.match(path, { ignoreSearch: true });
             if (!match) return false;
@@ -100,9 +107,11 @@ export async function prepareOfflineAssets() {
             "/index.html",
             "/rooms.html",
             "/offline.html",
+            "/solo.html",
             "/cases.json",
             "/css/style.css",
             "/js/offline-engine.js",
+            "/js/solo-game.js",
             "/js/offline-manager.js",
             "/js/app.js",
             "/js/scoring.js",

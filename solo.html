@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#080d17" />
+        <title data-i18n="solo.page_title">محكمة الأدوار - العب ضد البوتات</title>
+        <link rel="stylesheet" href="css/style.css" />
+        <style>
+            :root { color-scheme: dark; --solo-gold:#d5a75c; --solo-card:#101a29; }
+            body { margin:0; min-height:100vh; overflow-x:hidden; background:radial-gradient(ellipse at top,#18263b,#080d17 65%); color:#f1f5f9; font-family:Alexandria,Arial,sans-serif; }
+            .solo-wrap { width:min(760px,96vw); margin:0 auto; padding:12px 0 20px; display:flex; flex-direction:column; gap:10px; min-height:100dvh; box-sizing:border-box; }
+            .solo-header,.solo-card { background:rgba(12,20,33,.94); border:1px solid rgba(213,167,92,.38); border-radius:16px; padding:16px; box-shadow:0 8px 25px #0006; }
+            .solo-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+            .solo-brand { min-width:0; display:flex; flex-direction:column; gap:2px; }
+            .solo-header h1 { margin:0; color:var(--solo-gold); font-size:1.2rem; overflow-wrap:anywhere; }
+            .solo-header a { color:#ffe9b3; text-decoration:none; border:1px solid #8b6c3c; padding:7px 10px; border-radius:9px; white-space:nowrap; }
+            .solo-card { display:flex; flex-direction:column; gap:12px; min-width:0; }
+            #solo-game { flex:1 1 auto; max-height:calc(100dvh - 104px); min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-gutter:stable; }
+            #solo-case-title { overflow-wrap:anywhere; }
+            .solo-card h2 { margin:0; font-size:1rem; color:var(--solo-gold); }
+            .solo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+            .solo-grid > * { min-width:0; }
+            .solo-choice-list { list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:7px 0 0; padding:0; max-height:25vh; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+            .solo-choice-list button { width:100%; min-width:0; min-height:40px; padding:8px; border:1px solid #596477; border-radius:9px; background:#0b1421; color:#f1f5f9; font:inherit; font-size:.78rem; text-align:start; overflow-wrap:anywhere; cursor:pointer; }
+            .solo-choice-list button[aria-pressed="true"] { border-color:var(--solo-gold); background:rgba(213,167,92,.18); color:#ffe9b3; }
+            .solo-difficulty-list { grid-template-columns:repeat(3,minmax(0,1fr)); max-height:none; }
+            .solo-case-picker { min-width:0; }
+            .solo-case-picker summary { cursor:pointer; padding:9px 10px; border:1px solid #596477; border-radius:9px; background:#080f1a; color:#fff; font-size:.82rem; overflow-wrap:anywhere; }
+            .solo-field { display:flex; flex-direction:column; gap:6px; font-size:.82rem; color:#d4dbe6; }
+            .solo-field input,.solo-answer { box-sizing:border-box; width:100%; background:#080f1a; color:#fff; border:1px solid #596477; border-radius:9px; padding:10px; font:inherit; }
+            .solo-btn { border:0; border-radius:10px; padding:11px 14px; font:inherit; font-weight:800; color:#101820; background:linear-gradient(135deg,#e4bd77,#bd8b43); cursor:pointer; }
+            .solo-btn:disabled { opacity:.45; cursor:not-allowed; }
+            .solo-secondary { background:#182438; color:#ffe9b3; border:1px solid #7d6239; }
+            .solo-role { border-right:4px solid var(--solo-gold); background:#0b1421; padding:12px; border-radius:10px; line-height:1.7; }
+            .solo-role p { margin:5px 0; font-size:.86rem; }
+            .solo-role details,.solo-case-details { background:#0a1320; border:1px solid #273449; border-radius:9px; padding:9px 10px; }
+            .solo-role summary,.solo-case-details summary { color:#ffe9b3; cursor:pointer; font-weight:700; font-size:.8rem; }
+            .solo-role details p,.solo-case-details p { max-height:22vh; overflow-y:auto; overscroll-behavior:contain; }
+            .solo-roster { display:flex; flex-wrap:wrap; gap:7px; }
+            .solo-player { border:1px solid #596477; background:#0b1421; padding:7px 9px; border-radius:20px; font-size:.78rem; }
+            .solo-meter { height:20px; border-radius:20px; background:linear-gradient(90deg,#27ae60 0%,#3c4655 50%,#ee5253 100%); position:relative; margin-top:10px; }
+            #solo-exposure-panel { position:sticky; top:6px; z-index:5; padding:9px 10px 28px; border:1px solid #39485b; border-radius:11px; background:rgba(8,15,26,.96); }
+            .solo-meter::before { content:attr(data-left); position:absolute; right:0; top:24px; color:#9ee8b2; font-size:.7rem; }
+            .solo-meter::after { content:attr(data-right); position:absolute; left:0; top:24px; color:#ffb4b4; font-size:.7rem; }
+            .solo-meter-marker { position:absolute; top:-5px; width:8px; height:30px; border-radius:8px; background:white; box-shadow:0 0 8px #fff; transform:translateX(50%); transition:right .35s ease; }
+            .solo-log { max-height:38vh; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+            #solo-log { max-height:24vh; min-height:70px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+            #solo-role-action { min-width:0; overflow-x:hidden; }
+            #solo-role-action .solo-btn { width:100%; min-width:0; white-space:normal; }
+            .solo-verdict-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+            .solo-verdict-grid > strong,.solo-verdict-grid > .solo-choice-list { grid-column:1 / -1; }
+            .solo-log-entry { background:#0a1320; border:1px solid #273449; padding:9px 11px; border-radius:9px; font-size:.83rem; line-height:1.55; }
+            .solo-log-entry { overflow-wrap:anywhere; }
+            .solo-keys { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+            .solo-key { background:#172337; border:1px solid #57677e; color:#fff; border-radius:8px; padding:8px; cursor:pointer; font:inherit; font-size:.76rem; line-height:1.45; text-align:start; }
+            .solo-key.is-selected { border-color:#58d68d; background:#123126; }
+            .solo-key small { display:block; color:#9fb3cb; font-size:.66rem; }
+            .solo-answer { min-height:100px; resize:vertical; line-height:1.6; }
+            .solo-error { color:#ff8f8f; min-height:1.2em; font-size:.8rem; }
+            .solo-modal { position:fixed; inset:0; z-index:10000; display:none; align-items:center; justify-content:center; background:#02050bdc; padding:12px; }
+            .solo-modal-box { width:min(520px,96vw); max-height:94vh; overflow:auto; }
+            .solo-verdict { text-align:center; font-size:1rem; line-height:1.7; padding:12px; border-radius:10px; }
+            @media(max-width:560px){.solo-wrap{padding:8px 6px 14px;gap:8px}.solo-header,.solo-card{padding:10px}.solo-grid{grid-template-columns:1fr}.solo-header h1{font-size:1rem}.solo-header a{padding:6px 8px;font-size:.74rem}#solo-game{max-height:calc(100dvh - 88px);gap:9px}.solo-role{padding:9px}.solo-roster{gap:5px}.solo-player{padding:5px 7px}.solo-verdict-grid{grid-template-columns:1fr 1fr}}
+        </style>
+    </head>
+    <body>
+        <main class="solo-wrap">
+            <header class="solo-header">
+                <div class="solo-brand"><h1 data-i18n="solo.title">⚖️ محكمة الأدوار</h1><span data-i18n="solo.subtitle" style="font-size:.75rem;color:#cbd5e1">جولة فردية ضد بوتات محلية</span></div>
+                <div style="display:flex;gap:7px;align-items:center"><button id="btn-lang-toggle" class="btn-lang" type="button">EN</button><a id="solo-home-link" href="rooms.html" data-i18n="solo.home">‹ قائمة الغرف</a></div>
+            </header>
+
+            <section id="solo-setup" class="solo-card">
+                <h2 data-i18n="solo.setup_title">ابدأ جولة ضد البوتات</h2>
+                <div class="solo-grid">
+                    <label class="solo-field"><span data-i18n="solo.player_name">اسمك</span><input id="solo-player-name" maxlength="20" value="اللاعب" /></label>
+                    <div class="solo-field solo-fixed-count"><span data-i18n="solo.player_count">عدد اللاعبين: 6 (أنت و5 بوتات)</span><small data-i18n="solo.fixed_player_note">توزيع ثابت لكل جولة</small></div>
+                    <div class="solo-field"><span data-i18n="solo.difficulty">مستوى الصعوبة</span><ul id="solo-difficulty-options" class="solo-choice-list solo-difficulty-list" role="radiogroup" aria-label="Difficulty"></ul></div>
+                    <div class="solo-field"><span data-i18n="solo.case">القضية</span><details id="solo-case-picker" class="solo-case-picker"><summary id="solo-case-summary" data-i18n="solo.choose_case">اختر قضية</summary><ul id="solo-case-options" class="solo-choice-list"></ul></details></div>
+                </div>
+                <p id="solo-setup-hint" style="margin:0;color:#cbd5e1;font-size:.78rem;line-height:1.6" data-i18n="solo.setup_hint">سيتم اختيار دورك عشوائياً كل جولة. ذاكرة الجولة محلية ولا تحتاج اتصالاً أو حساباً.</p>
+                <button id="solo-start" class="solo-btn" data-i18n="solo.start">⚖️ وزّع الأدوار وابدأ</button>
+                <div id="solo-setup-error" class="solo-error"></div>
+            </section>
+
+            <section id="solo-game" class="solo-card" style="display:none">
+                <h2 id="solo-case-title"></h2>
+                <details class="solo-case-details"><summary data-i18n="solo.case_story">تفاصيل القضية</summary><p id="solo-case-desc" style="margin:8px 0 0;color:#cbd5e1;font-size:.82rem;line-height:1.6"></p></details>
+                <div id="solo-role-card" class="solo-role"></div>
+                <div><strong data-i18n="solo.players">اللاعبون</strong><div id="solo-roster" class="solo-roster" style="margin-top:7px"></div></div>
+                <div id="solo-exposure-panel"><strong data-i18n="solo.exposure">مستوى الانكشاف</strong><div class="solo-meter" id="solo-meter" data-left="مخادع" data-right="مفضوح"><span class="solo-meter-marker" id="solo-meter-marker" style="right:50%"></span></div></div>
+                <div id="solo-role-action" class="solo-card" style="padding:11px;background:#0b1421;border-color:#35445a"></div>
+                <h2 data-i18n="solo.log_title">مجريات الجلسة</h2>
+                <div id="solo-log" class="solo-log" aria-live="polite"></div>
+                <div id="solo-result" class="solo-verdict" hidden></div>
+            </section>
+        </main>
+
+        <div id="solo-answer-modal" class="solo-modal" role="dialog" aria-modal="true">
+            <div class="solo-card solo-modal-box">
+                <h2 id="solo-question-title"></h2>
+                <div id="solo-question-text" class="solo-role"></div>
+                <p id="solo-performance" style="font-size:.8rem;line-height:1.55;color:#cbd5e1;margin:0"></p>
+                <div id="solo-answer-keys" class="solo-keys"></div>
+                <label class="solo-field"><span data-i18n="solo.answer_label">اكتب إجابتك، ويجب أن تتضمن مفتاحاً واحداً على الأقل</span><textarea id="solo-answer-text" class="solo-answer"></textarea></label>
+                <div id="solo-answer-error" class="solo-error"></div>
+                <button id="solo-submit-answer" class="solo-btn" data-i18n="solo.submit_answer">إرسال الإجابة</button>
+            </div>
+        </div>
+
+        <script type="module" src="js/i18n.js"></script>
+        <script type="module" src="js/solo-game.js"></script>
+    </body>
+</html>
